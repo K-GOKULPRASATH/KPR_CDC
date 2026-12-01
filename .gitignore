@@ -46,3 +46,4 @@ Desktop.ini
 logs/
 *.log
 tmp/
+*.pdf
