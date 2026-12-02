@@ -1,0 +1,32 @@
+# Local PostgreSQL 16 for KPR-PIP Sprint 1 Auth Service development.
+# Usage (from backend/):
+#   docker compose up -d
+#   ./mvnw spring-boot:run
+#
+# Matches defaults in backend/src/main/resources/application.properties:
+#   DB_URL=jdbc:postgresql://localhost:5432/kpr_pip_auth
+#   DB_USERNAME=postgres
+#   DB_PASSWORD=postgres
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: kpr-pip-auth-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: kpr_pip_auth
+      POSTGRES_USER: ${DB_USERNAME:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
+    ports:
+      - "5432:5432"
+    volumes:
+      - kpr_pip_auth_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+volumes:
+  kpr_pip_auth_pgdata:

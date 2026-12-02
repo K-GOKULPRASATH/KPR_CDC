@@ -1,0 +1,65 @@
+name: Sprint 1 CI Verification
+
+on:
+  push:
+    branches:
+      - main
+      - "sprint-*"
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  backend-test:
+    name: Backend Test (Java 21 + Maven)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Temurin JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+
+      - name: Ensure Maven Wrapper is executable and run tests
+        run: |
+          chmod +x mvnw
+          ./mvnw -B test
+
+  frontend-verify:
+    name: Frontend Verify (TypeScript + ESLint + Next Build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck
+        run: npx tsc --noEmit
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Build Next.js App Router
+        env:
+          NEXT_PUBLIC_API_URL: https://kpr-pip-backend.example.invalid
+          BACKEND_API_URL: https://kpr-pip-backend.example.invalid
+        run: npm run build

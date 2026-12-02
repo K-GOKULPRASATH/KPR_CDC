@@ -1,0 +1,26 @@
+# Build artifacts
+target/
+
+# Version control
+.git/
+.gitignore
+.gitattributes
+
+# Local environment & secret files (never bake secrets into Docker images)
+.env
+.env.*
+*.pem
+*.key
+
+# Documentation & logs
+HELP.md
+*.md
+*.log
+
+# Local container / IDE files
+docker-compose.yml
+Dockerfile
+.dockerignore
+.idea/
+*.iml
+.DS_Store
