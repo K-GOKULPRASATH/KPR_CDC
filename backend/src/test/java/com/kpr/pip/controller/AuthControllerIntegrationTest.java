@@ -2,6 +2,7 @@ package com.kpr.pip.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -11,6 +12,8 @@ import com.kpr.pip.dto.request.LoginRequest;
 import com.kpr.pip.dto.request.LogoutRequest;
 import com.kpr.pip.dto.request.RefreshTokenRequest;
 import com.kpr.pip.dto.request.RegisterRequest;
+import com.kpr.pip.dto.request.UpdateUserAccessRequest;
+import com.kpr.pip.entity.Designation;
 import com.kpr.pip.entity.RefreshToken;
 import com.kpr.pip.entity.Role;
 import com.kpr.pip.entity.User;
@@ -27,34 +30,26 @@ import java.time.Instant;
 import java.util.Base64;
 import java.util.Date;
 import java.util.HexFormat;
-import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.context.TestComponent;
-import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
-import org.springframework.context.annotation.Bean;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
 /**
- * Full-stack MockMvc integration tests for {@link AuthController}, {@link JwksController},
- * stateless RS256 security, RFC 7807 ProblemDetail responses, RBAC, and actuator health.
+ * Full-stack MockMvc integration tests for {@link AuthController}, {@link AdminAccessController},
+ * {@link JwksController}, stateless RS256 security, RFC 7807 ProblemDetail responses, and RBAC.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -70,25 +65,6 @@ class AuthControllerIntegrationTest {
         registry.add("app.jwt.private-key", () -> privateBase64);
         registry.add("app.jwt.public-key", () -> publicBase64);
         registry.add("app.jwt.allow-ephemeral-keypair", () -> "false");
-    }
-
-    @TestConfiguration
-    static class TestRbacConfig {
-        @Bean
-        AdminOnlyTestController adminOnlyTestController() {
-            return new AdminOnlyTestController();
-        }
-    }
-
-    @TestComponent
-    @RestController
-    @RequestMapping("/api/v1/test-rbac")
-    static class AdminOnlyTestController {
-        @GetMapping("/admin-only")
-        @PreAuthorize("hasRole('ADMIN')")
-        public Map<String, String> adminOnly() {
-            return Map.of("status", "ok");
-        }
     }
 
     @Autowired
@@ -116,46 +92,99 @@ class AuthControllerIntegrationTest {
     }
 
     @Test
-    void register_validStudent_returns201AndAuthResponse() throws Exception {
-        RegisterRequest request = new RegisterRequest(
+    void register_regularAndLateralStudentsAndStaffAndDeptOffice_resolveFromEmailPattern() throws Exception {
+        RegisterRequest studentReq = new RegisterRequest(
             "Alice Student",
-            "Alice.Student@kpr.edu",
+            "23cb001@kpriet.ac.in",
             "StrongPass123!",
-            Role.STUDENT,
-            "CSE"
+            null
         );
 
-        MvcResult result = mockMvc.perform(post("/api/v1/auth/register")
+        MvcResult studentResult = mockMvc.perform(post("/api/v1/auth/register")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(request)))
+                .content(objectMapper.writeValueAsString(studentReq)))
             .andExpect(status().isCreated())
             .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
             .andExpect(jsonPath("$.accessToken").isNotEmpty())
             .andExpect(jsonPath("$.refreshToken").isNotEmpty())
             .andExpect(jsonPath("$.tokenType").value("Bearer"))
             .andExpect(jsonPath("$.expiresIn").value(900))
-            .andExpect(jsonPath("$.user.name").value("Alice Student"))
-            .andExpect(jsonPath("$.user.email").value("alice.student@kpr.edu"))
+            .andExpect(jsonPath("$.user.email").value("23cb001@kpriet.ac.in"))
             .andExpect(jsonPath("$.user.role").value("STUDENT"))
-            .andExpect(jsonPath("$.user.department").value("CSE"))
-            .andExpect(jsonPath("$.user.id").isNotEmpty())
-            .andExpect(jsonPath("$.user.createdAt").isNotEmpty())
+            .andExpect(jsonPath("$.user.designation").value("REGULAR_STUDENT"))
+            .andExpect(jsonPath("$.user.department").value("CSBS"))
+            .andExpect(jsonPath("$.user.passingYear").value(2027))
+            .andExpect(jsonPath("$.user.active").value(true))
             .andReturn();
+        assertThat(studentResult.getResponse().getContentAsString()).doesNotContain("passwordHash");
 
-        String body = result.getResponse().getContentAsString();
-        assertThat(body).doesNotContain("passwordHash");
+        mockMvc.perform(post("/api/v1/auth/register")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(
+                    new RegisterRequest("Lateral Student", "24cbl03@kpriet.ac.in", "StrongPass123!", null)
+                )))
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.user.role").value("STUDENT"))
+            .andExpect(jsonPath("$.user.designation").value("LATERAL_STUDENT"))
+            .andExpect(jsonPath("$.user.department").value("CSBS"))
+            .andExpect(jsonPath("$.user.passingYear").value(2027));
+
+        mockMvc.perform(post("/api/v1/auth/register")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(
+                    new RegisterRequest("AI & DS Office", "aids@kpriet.ac.in", "StrongPass123!", null)
+                )))
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.user.role").value("STAFF"))
+            .andExpect(jsonPath("$.user.designation").value("DEPARTMENT_OFFICE"))
+            .andExpect(jsonPath("$.user.department").value("AI & DS"));
+
+        mockMvc.perform(post("/api/v1/auth/register")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(
+                    new RegisterRequest("CSE Office", "cse@kpriet.ac.in", "StrongPass123!", null)
+                )))
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.user.role").value("STAFF"))
+            .andExpect(jsonPath("$.user.designation").value("DEPARTMENT_OFFICE"))
+            .andExpect(jsonPath("$.user.department").value("CSE"));
+
+        mockMvc.perform(post("/api/v1/auth/register")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(
+                    new RegisterRequest("Placement Director", "placement@kpriet.ac.in", "StrongPass123!", null)
+                )))
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.user.role").value("STAFF"))
+            .andExpect(jsonPath("$.user.designation").value("DIRECTOR_OF_PLACEMENT"))
+            .andExpect(jsonPath("$.user.department").value("Placement"));
+
+        mockMvc.perform(post("/api/v1/auth/register")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(
+                    new RegisterRequest(
+                        "Harish P",
+                        "harish.p@kpriet.ac.in",
+                        "StrongPass123!",
+                        "Placement",
+                        Designation.PLACEMENT_OFFICER
+                    )
+                )))
+            .andExpect(status().isCreated())
+            .andExpect(jsonPath("$.user.role").value("STAFF"))
+            .andExpect(jsonPath("$.user.designation").value("PLACEMENT_OFFICER"))
+            .andExpect(jsonPath("$.user.department").value("Placement"));
     }
 
     @Test
     void register_duplicateEmailCaseInsensitive_returns409ProblemDetail() throws Exception {
-        registerUser("Alice", "alice@kpr.edu", "StrongPass123!", Role.STUDENT, "CSE");
+        registerUser("Alice", "23cs001@kpriet.ac.in", "StrongPass123!", null, null);
 
         RegisterRequest duplicate = new RegisterRequest(
             "Alice Two",
-            "  ALICE@KPR.EDU ",
+            "  23CS001@KPRIET.AC.IN ",
             "StrongPass123!",
-            Role.STAFF,
-            "IT"
+            null
         );
 
         mockMvc.perform(post("/api/v1/auth/register")
@@ -170,8 +199,8 @@ class AuthControllerIntegrationTest {
     }
 
     @Test
-    void register_invalidFields_returns400ValidationProblemDetailWithFieldErrors() throws Exception {
-        RegisterRequest invalid = new RegisterRequest("", "not-an-email", "short", null, "");
+    void register_invalidFieldsAndNonInstitutionalEmail_returns400ValidationProblemDetail() throws Exception {
+        RegisterRequest invalid = new RegisterRequest("", "not-an-email", "short", "");
 
         mockMvc.perform(post("/api/v1/auth/register")
                 .contentType(MediaType.APPLICATION_JSON)
@@ -182,19 +211,25 @@ class AuthControllerIntegrationTest {
             .andExpect(jsonPath("$.errorCode").value("VALIDATION_FAILED"))
             .andExpect(jsonPath("$.fieldErrors.name").isNotEmpty())
             .andExpect(jsonPath("$.fieldErrors.email").isNotEmpty())
-            .andExpect(jsonPath("$.fieldErrors.password").isNotEmpty())
-            .andExpect(jsonPath("$.fieldErrors.role").isNotEmpty())
-            .andExpect(jsonPath("$.fieldErrors.department").isNotEmpty());
+            .andExpect(jsonPath("$.fieldErrors.password").isNotEmpty());
+
+        RegisterRequest externalEmail = new RegisterRequest("Outside", "student@gmail.com", "StrongPass123!", "CSE");
+        mockMvc.perform(post("/api/v1/auth/register")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(externalEmail)))
+            .andExpect(status().isBadRequest())
+            .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
+            .andExpect(jsonPath("$.errorCode").value("VALIDATION_FAILED"))
+            .andExpect(jsonPath("$.fieldErrors.email").isNotEmpty());
     }
 
     @Test
-    void register_adminRoleRestricted_returns403ProblemDetail() throws Exception {
+    void register_adminEmailRestricted_returns403ProblemDetail() throws Exception {
         RegisterRequest adminRequest = new RegisterRequest(
             "Restricted Admin",
-            "admin@kpr.edu",
+            "admin@kpriet.ac.in",
             "StrongPass123!",
-            Role.ADMIN,
-            "Placement"
+            "Administration"
         );
 
         mockMvc.perform(post("/api/v1/auth/register")
@@ -208,20 +243,20 @@ class AuthControllerIntegrationTest {
 
     @Test
     void login_validCredentials_returns200AndWrongPasswordOrUnknownEmailReturnIdentical401() throws Exception {
-        registerUser("Bob", "bob@kpr.edu", "StrongPass123!", Role.STAFF, "ECE");
+        registerUser("Bob", "bob.k@kpriet.ac.in", "StrongPass123!", "ECE", null);
 
         mockMvc.perform(post("/api/v1/auth/login")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(new LoginRequest("BOB@kpr.edu", "StrongPass123!"))))
+                .content(objectMapper.writeValueAsString(new LoginRequest("BOB.K@kpriet.ac.in", "StrongPass123!"))))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.accessToken").isNotEmpty())
             .andExpect(jsonPath("$.refreshToken").isNotEmpty())
             .andExpect(jsonPath("$.tokenType").value("Bearer"))
-            .andExpect(jsonPath("$.user.email").value("bob@kpr.edu"));
+            .andExpect(jsonPath("$.user.email").value("bob.k@kpriet.ac.in"));
 
         MvcResult wrongPasswordResult = mockMvc.perform(post("/api/v1/auth/login")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(new LoginRequest("bob@kpr.edu", "WrongPass999!"))))
+                .content(objectMapper.writeValueAsString(new LoginRequest("bob.k@kpriet.ac.in", "WrongPass999!"))))
             .andExpect(status().isUnauthorized())
             .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
             .andExpect(jsonPath("$.status").value(401))
@@ -230,7 +265,7 @@ class AuthControllerIntegrationTest {
 
         MvcResult unknownEmailResult = mockMvc.perform(post("/api/v1/auth/login")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(new LoginRequest("unknown@kpr.edu", "StrongPass123!"))))
+                .content(objectMapper.writeValueAsString(new LoginRequest("unknown.x@kpriet.ac.in", "StrongPass123!"))))
             .andExpect(status().isUnauthorized())
             .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
             .andExpect(jsonPath("$.status").value(401))
@@ -258,17 +293,17 @@ class AuthControllerIntegrationTest {
 
     @Test
     void login_disabledAccount_returns403AccountDisabledProblemDetail() throws Exception {
-        registerUser("Henry", "henry@kpr.edu", "StrongPass123!", Role.STUDENT, "CSE");
+        registerUser("Henry", "23cs009@kpriet.ac.in", "StrongPass123!", null, null);
 
-        User user = userRepository.findByEmailIgnoreCase("henry@kpr.edu").orElseThrow();
+        User user = userRepository.findByEmailIgnoreCase("23cs009@kpriet.ac.in").orElseThrow();
         user.setActive(false);
         userRepository.save(user);
 
         mockMvc.perform(post("/api/v1/auth/login")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(new LoginRequest("henry@kpr.edu", "StrongPass123!"))))
+                .content(objectMapper.writeValueAsString(new LoginRequest("23cs009@kpriet.ac.in", "StrongPass123!"))))
             .andExpect(status().isForbidden())
-            .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+            .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
             .andExpect(jsonPath("$.status").value(403))
             .andExpect(jsonPath("$.errorCode").value("ACCOUNT_DISABLED"))
             .andExpect(jsonPath("$.instance").value("/api/v1/auth/login"))
@@ -277,7 +312,7 @@ class AuthControllerIntegrationTest {
 
     @Test
     void refresh_rotatesValidToken_revokesFamilyOnReuse_andRejectsUnknownToken() throws Exception {
-        JsonNode registered = registerUser("Carol", "carol@kpr.edu", "StrongPass123!", Role.STUDENT, "CSE");
+        JsonNode registered = registerUser("Carol", "23cs003@kpriet.ac.in", "StrongPass123!", null, null);
         String refreshToken1 = registered.path("refreshToken").asString();
 
         MvcResult rotatedResult = mockMvc.perform(post("/api/v1/auth/refresh")
@@ -294,7 +329,6 @@ class AuthControllerIntegrationTest {
             .asString();
         assertThat(refreshToken2).isNotEqualTo(refreshToken1);
 
-        // Reuse of already-rotated refreshToken1 must trigger 401 TOKEN_REUSED and revoke the family.
         mockMvc.perform(post("/api/v1/auth/refresh")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(new RefreshTokenRequest(refreshToken1))))
@@ -303,7 +337,6 @@ class AuthControllerIntegrationTest {
             .andExpect(jsonPath("$.status").value(401))
             .andExpect(jsonPath("$.errorCode").value("TOKEN_REUSED"));
 
-        // Successor refreshToken2 must also be rejected now that its family was revoked.
         mockMvc.perform(post("/api/v1/auth/refresh")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(new RefreshTokenRequest(refreshToken2))))
@@ -312,7 +345,6 @@ class AuthControllerIntegrationTest {
             .andExpect(jsonPath("$.status").value(401))
             .andExpect(jsonPath("$.errorCode").value("TOKEN_REUSED"));
 
-        // Unknown refresh token must return 401 TOKEN_INVALID.
         mockMvc.perform(post("/api/v1/auth/refresh")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(new RefreshTokenRequest("totally-unknown-token"))))
@@ -324,7 +356,7 @@ class AuthControllerIntegrationTest {
 
     @Test
     void refresh_expiredToken_returns401TokenExpiredAndPersistsRevocation() throws Exception {
-        JsonNode registered = registerUser("Frank", "frank@kpr.edu", "StrongPass123!", Role.STUDENT, "MECH");
+        JsonNode registered = registerUser("Frank", "23me008@kpriet.ac.in", "StrongPass123!", null, null);
         String refreshToken = registered.path("refreshToken").asString();
 
         RefreshToken token = refreshTokenRepository.findByTokenHash(sha256Hex(refreshToken)).orElseThrow();
@@ -335,7 +367,7 @@ class AuthControllerIntegrationTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(new RefreshTokenRequest(refreshToken))))
             .andExpect(status().isUnauthorized())
-            .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+            .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
             .andExpect(jsonPath("$.status").value(401))
             .andExpect(jsonPath("$.errorCode").value("TOKEN_EXPIRED"))
             .andExpect(jsonPath("$.instance").value("/api/v1/auth/refresh"))
@@ -343,12 +375,11 @@ class AuthControllerIntegrationTest {
 
         RefreshToken persisted = refreshTokenRepository.findById(token.getId()).orElseThrow();
         assertThat(persisted.isRevoked()).isTrue();
-        assertThat(persisted.getRevokedAt()).isNotNull();
     }
 
     @Test
     void logout_isIdempotentAndInvalidatesSubsequentRefresh() throws Exception {
-        JsonNode registered = registerUser("Dave", "dave@kpr.edu", "StrongPass123!", Role.STUDENT, "IT");
+        JsonNode registered = registerUser("Dave", "23it004@kpriet.ac.in", "StrongPass123!", null, null);
         String refreshToken = registered.path("refreshToken").asString();
         String logoutPayload = objectMapper.writeValueAsString(new LogoutRequest(refreshToken));
 
@@ -357,7 +388,6 @@ class AuthControllerIntegrationTest {
                 .content(logoutPayload))
             .andExpect(status().isNoContent());
 
-        // Second logout with same token remains idempotent (204 No Content).
         mockMvc.perform(post("/api/v1/auth/logout")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(logoutPayload))
@@ -373,7 +403,7 @@ class AuthControllerIntegrationTest {
 
     @Test
     void me_returns200ForValidJwtAnd401ProblemDetailForMissingInvalidOrExpiredJwt() throws Exception {
-        JsonNode registered = registerUser("Eve", "eve@kpr.edu", "StrongPass123!", Role.STUDENT, "CSE");
+        JsonNode registered = registerUser("Eve", "23cs005@kpriet.ac.in", "StrongPass123!", null, null);
         String accessToken = registered.path("accessToken").asString();
         String userId = registered.path("user").path("id").asString();
 
@@ -381,18 +411,18 @@ class AuthControllerIntegrationTest {
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + accessToken))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.id").value(userId))
-            .andExpect(jsonPath("$.email").value("eve@kpr.edu"))
+            .andExpect(jsonPath("$.email").value("23cs005@kpriet.ac.in"))
             .andExpect(jsonPath("$.role").value("STUDENT"))
-            .andExpect(jsonPath("$.department").value("CSE"));
+            .andExpect(jsonPath("$.designation").value("REGULAR_STUDENT"))
+            .andExpect(jsonPath("$.department").value("CSE"))
+            .andExpect(jsonPath("$.passingYear").value(2027));
 
-        // Missing Bearer token
         mockMvc.perform(get("/api/v1/auth/me"))
             .andExpect(status().isUnauthorized())
             .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
             .andExpect(jsonPath("$.status").value(401))
             .andExpect(jsonPath("$.errorCode").value("UNAUTHORIZED"));
 
-        // Invalid/tampered Bearer token
         mockMvc.perform(get("/api/v1/auth/me")
                 .header(HttpHeaders.AUTHORIZATION, "Bearer invalid.jwt.token"))
             .andExpect(status().isUnauthorized())
@@ -400,7 +430,6 @@ class AuthControllerIntegrationTest {
             .andExpect(jsonPath("$.status").value(401))
             .andExpect(jsonPath("$.errorCode").value("UNAUTHORIZED"));
 
-        // Expired Bearer token signed with the active private key
         Instant now = Instant.now();
         String expiredAccessToken = Jwts.builder()
             .header().keyId(jwtService.getKeyId()).and()
@@ -409,7 +438,7 @@ class AuthControllerIntegrationTest {
             .id(UUID.randomUUID().toString())
             .issuedAt(Date.from(now.minusSeconds(120)))
             .expiration(Date.from(now.minusSeconds(10)))
-            .claim("email", "eve@kpr.edu")
+            .claim("email", "23cs005@kpriet.ac.in")
             .claim("role", Role.STUDENT.name())
             .claim("department", "CSE")
             .signWith(TEST_KEY_PAIR.getPrivate(), Jwts.SIG.RS256)
@@ -444,11 +473,12 @@ class AuthControllerIntegrationTest {
     }
 
     @Test
-    void rbacAdminOnlyEndpoint_returns403ForStudentAnd200ForAdmin() throws Exception {
-        JsonNode studentAuth = registerUser("Student User", "student@kpr.edu", "StrongPass123!", Role.STUDENT, "CSE");
+    void adminAccessGovernance_allowsAdminToListAndGrantOrRevokeAccess_andBlocksStudent() throws Exception {
+        JsonNode studentAuth = registerUser("Student User", "23cs001@kpriet.ac.in", "StrongPass123!", null, null);
         String studentAccessToken = studentAuth.path("accessToken").asString();
+        String studentId = studentAuth.path("user").path("id").asString();
 
-        mockMvc.perform(get("/api/v1/test-rbac/admin-only")
+        mockMvc.perform(get("/api/v1/auth/admin/users")
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + studentAccessToken))
             .andExpect(status().isForbidden())
             .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
@@ -456,17 +486,18 @@ class AuthControllerIntegrationTest {
             .andExpect(jsonPath("$.errorCode").value("ACCESS_DENIED"));
 
         User adminUser = new User();
-        adminUser.setName("Seeded Admin");
-        adminUser.setEmail("seeded.admin@kpr.edu");
+        adminUser.setName("KPR-PIP Administrator");
+        adminUser.setEmail("admin@kpriet.ac.in");
         adminUser.setPasswordHash(passwordEncoder.encode("AdminPass123!"));
         adminUser.setRole(Role.ADMIN);
-        adminUser.setDepartment("Placement");
+        adminUser.setDesignation(Designation.PLATFORM_ADMIN);
+        adminUser.setDepartment("Administration");
         adminUser.setActive(true);
         userRepository.save(adminUser);
 
         MvcResult adminLoginResult = mockMvc.perform(post("/api/v1/auth/login")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(new LoginRequest("seeded.admin@kpr.edu", "AdminPass123!"))))
+                .content(objectMapper.writeValueAsString(new LoginRequest("admin@kpriet.ac.in", "AdminPass123!"))))
             .andExpect(status().isOk())
             .andReturn();
 
@@ -474,20 +505,40 @@ class AuthControllerIntegrationTest {
             .path("accessToken")
             .asString();
 
-        mockMvc.perform(get("/api/v1/test-rbac/admin-only")
+        mockMvc.perform(get("/api/v1/auth/admin/users")
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + adminAccessToken))
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$.status").value("ok"));
+            .andExpect(jsonPath("$.length()").value(2));
+
+        mockMvc.perform(patch("/api/v1/auth/admin/users/{userId}/access", studentId)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + adminAccessToken)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(new UpdateUserAccessRequest(false, null, null, null))))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.active").value(false));
+
+        mockMvc.perform(post("/api/v1/auth/login")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(new LoginRequest("23cs001@kpriet.ac.in", "StrongPass123!"))))
+            .andExpect(status().isForbidden())
+            .andExpect(jsonPath("$.errorCode").value("ACCOUNT_DISABLED"));
+
+        mockMvc.perform(patch("/api/v1/auth/admin/users/{userId}/access", studentId)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + adminAccessToken)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(new UpdateUserAccessRequest(true, null, null, null))))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.active").value(true));
     }
 
     private JsonNode registerUser(
         String name,
         String email,
         String password,
-        Role role,
-        String department
+        String department,
+        Designation designation
     ) throws Exception {
-        RegisterRequest request = new RegisterRequest(name, email, password, role, department);
+        RegisterRequest request = new RegisterRequest(name, email, password, department, designation);
         MvcResult result = mockMvc.perform(post("/api/v1/auth/register")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request)))

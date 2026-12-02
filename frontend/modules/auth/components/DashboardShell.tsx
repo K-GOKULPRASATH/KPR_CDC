@@ -5,8 +5,13 @@ import Link from "next/link";
 import { useAuth } from "@/modules/auth/hooks/useAuth";
 import type { Role } from "@/modules/auth/types/auth.types";
 import { RoleGuard } from "@/modules/auth/components/RoleGuard";
+import { AdminAccessPanel } from "@/modules/auth/components/AdminAccessPanel";
 import { SpinnerIcon } from "@/modules/auth/components/AuthFormPrimitives";
 import { SessionUnavailableCard } from "@/modules/auth/components/SessionUnavailableCard";
+import {
+  DESIGNATION_LABELS,
+  describeUserScope,
+} from "@/modules/auth/utils/kprietEmailPolicy";
 
 interface DashboardSectionItem {
   title: string;
@@ -345,11 +350,24 @@ export function DashboardShell() {
                 <span className="inline-flex items-center rounded-full border border-slate-200 bg-slate-100 px-2.5 py-0.5 text-xs font-semibold tracking-wide text-slate-800">
                   {user.role}
                 </span>
+                {user.designation && (
+                  <span className="inline-flex items-center rounded-full border border-slate-200 bg-white px-2.5 py-0.5 text-xs font-medium text-slate-700">
+                    {DESIGNATION_LABELS[user.designation] ?? user.designation}
+                  </span>
+                )}
               </div>
               <p className="mt-1 text-sm text-slate-600">{user.email}</p>
+              <p className="mt-1 text-xs font-medium text-slate-500">
+                Access Scope:{" "}
+                {describeUserScope(
+                  user.designation,
+                  user.department,
+                  user.passingYear
+                )}
+              </p>
             </div>
 
-            <dl className="grid grid-cols-2 gap-x-6 gap-y-2 text-sm sm:text-right">
+            <dl className="grid grid-cols-2 gap-x-6 gap-y-2 text-sm sm:grid-cols-3 sm:text-right">
               <div>
                 <dt className="text-xs font-medium uppercase tracking-wider text-slate-500">
                   Department
@@ -358,6 +376,16 @@ export function DashboardShell() {
                   {user.department}
                 </dd>
               </div>
+              {user.passingYear !== null && (
+                <div>
+                  <dt className="text-xs font-medium uppercase tracking-wider text-slate-500">
+                    Passing Year
+                  </dt>
+                  <dd className="mt-0.5 font-medium text-slate-900">
+                    {user.passingYear}
+                  </dd>
+                </div>
+              )}
               <div>
                 <dt className="text-xs font-medium uppercase tracking-wider text-slate-500">
                   Member since
@@ -375,6 +403,10 @@ export function DashboardShell() {
             <DashboardSectionGrid role={role} items={ROLE_SECTIONS[role]} />
           </RoleGuard>
         ))}
+
+        <RoleGuard allowedRoles={["ADMIN"]} fallback={null}>
+          <AdminAccessPanel currentUserId={user.id} />
+        </RoleGuard>
       </main>
     </div>
   );

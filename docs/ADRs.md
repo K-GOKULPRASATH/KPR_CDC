@@ -51,3 +51,44 @@
 - **Integration & Hosting Plan:**
   - **Sprint 1:** Keep `AI-MAT/` isolated as a standalone legacy reference (do not merge Firebase Auth/Firestore/Neon into `frontend/` or `backend/`). If preview-hosted separately before Sprint 2, patch `firestore.rules:66`, Prisma dependencies, and build error suppression first.
   - **Sprint 2 (Strangler-Fig Migration):** Create `services/aptitude-service` (Spring Boot `:8082` + Render Managed PostgreSQL `kpr_pip_aptitude` with `JSONB` proctoring logs) and `frontend/modules/aptitude` (migrating TF.js Web Worker `proctoring.worker.ts`, consent/room-scan/exam UX). Authenticate via Core Auth JWTs (retiring Firebase Auth + Firestore + Neon), and proxy coding questions server-to-server (`aptitude-service` -> `aisdop-compiler` over Render Private Network) so client submissions never forge `testsPassed` or see `AISDOP_API_KEY`.
+
+---
+
+## Sprint 2 Architecture Decisions (`services/aptitude-service` + `frontend/modules/aptitude/`)
+> **Status:** Proposed (Pending Sprint 2 Gate 1 Approval)  
+> **Authors:** `solution-architect`, `sde-agent`
+
+## ADR-007: Aptitude Service Boundary & PostgreSQL (`kpr_pip_aptitude` + `JSONB`) vs. Firebase/Neon
+- **Decision:**
+  - Create `services/aptitude-service/` (Spring Boot `4.2.0`, Java `21`, port `${PORT:8082}`, package `com.kpr.pip.aptitude`) mirroring `backend/` conventions (`Flyway` migrations + `spring.jpa.hibernate.ddl-auto=validate`, `spring.jpa.open-in-view=false`, Hikari `maximum-pool-size=5`, RFC 7807 `ProblemDetail`).
+  - Own a dedicated PostgreSQL database `kpr_pip_aptitude` (`kpr-pip-aptitude-db` in `render.yaml`), retiring Firebase Auth, Firestore, Neon HTTP, and Genkit/Gemini from KPR-PIP.
+  - Store normalized relational tables (`questions`, `tests`, `test_questions`, `test_assignments`, `test_attempts`, `attempt_answers`) using `UUID` PKs and `TIMESTAMPTZ` UTC timestamps, referencing Core Auth users solely by `UUID` (`sub` claim) + immutable snapshot fields (`student_email`, `student_department`) — zero cross-database FKs to `kpr_pip_auth`.
+  - Store proctoring telemetry in an **append-only `proctoring_events` table** (`id`, `attempt_id`, `client_event_id UUID` unique per attempt, `event_type`, `severity`, `strike_number`, `detail`, `metadata JSONB`, `occurred_at`) plus a compact `proctoring_summary JSONB` column and atomic `strike_count` on `test_attempts` (no raw base64 image blobs in PostgreSQL).
+- **Trade-Off (Plain English):** Consolidating Firestore + Neon into `kpr_pip_aptitude` eliminates two external data silos and fixes `AI-MAT/firestore.rules` authorization leaks. Using an append-only `proctoring_events` table with a `JSONB` `metadata` column gives NoSQL flexibility for browser sensor payloads without rewriting a growing JSON array row on every strike, while keeping scores, timers, and strike limits ACID-transactional.
+
+## ADR-008: Cross-Service `RS256` JWT Verification & Frontend Multi-Service API Routing
+- **Decision:**
+  - `services/aptitude-service` acts strictly as a **stateless JWT verifier** (never holding `JWT_PRIVATE_KEY`, never issuing tokens, and owning no `users`/`refresh_tokens` tables).
+  - Verify `RS256` Bearer tokens issued by `backend/` (`iss="kpr-pip-auth"`, `sub=UUID`, `email`, `role`, `designation`, `department`, optional `passingYear`, `jti`, `exp`) using `JWT_PUBLIC_KEY` (with optional `JWKS_URI` fallback pointing to `backend/`'s `GET /.well-known/jwks.json`).
+  - Map `role` (`STUDENT`, `STAFF`, `ADMIN`) to `ROLE_<role>` authorities via `@EnableMethodSecurity` and enforce cohort/designation scoping from JWT claims:
+    - **Student Cohort Grouping (`STUDENT`):** Regular (`23cb001@kpriet.ac.in` -> `2023+4=2027`) and Lateral (`24cbl03@kpriet.ac.in` -> `2024+3=2027`) students are grouped and authorized by `(department, passingYear)` so both entry paths share identical batch access.
+    - **Department Staff (`DEPARTMENT_COORDINATOR` via `name.initial@kpriet.ac.in`) & Department Office (`DEPARTMENT_OFFICE` via `aids@kpriet.ac.in`, `cse@kpriet.ac.in`):** Scoped strictly to their `department` for test authoring, assignments, and department oversight/performance reports.
+    - **Placement Staff (`PLACEMENT_OFFICER` / `TECHNICAL_TRAINER` via `name.initial@kpriet.ac.in` + `Placement`) & Director of Placement (`DIRECTOR_OF_PLACEMENT` via `placement@kpriet.ac.in`):** Authorized for cross-department Placement activities (`PLACEMENT_OFFICER` for placement drives/eligibility, `TECHNICAL_TRAINER` for technical training/assessments, `DIRECTOR_OF_PLACEMENT` for overall placement oversight).
+  - Extend `frontend/lib/apiClient.ts` (`shouldAttachBearerToken`) to trust `NEXT_PUBLIC_APTITUDE_API_URL` (`http://localhost:8082`) alongside `NEXT_PUBLIC_API_URL` so `frontend/modules/aptitude/` shares the exact same in-memory `accessToken` + single-flight `401` refresh mutex against `/api/auth/refresh`.
+- **Trade-Off (Plain English):** Verifying `JWT_PUBLIC_KEY` locally lets `aptitude-service` authenticate students in `< 1 ms` even when `backend/` (`kpr-pip-backend`) is asleep on Render Free tier (avoiding 15–35s JVM cold-start timeouts on JWKS fetches), while keeping `backend/` as the sole credential issuer (`ADR-001`, `ADR-002`).
+
+## ADR-009: Timed Aptitude Test Engine, Answer-Leak Prevention & Server-Authoritative Auto-Scoring
+- **Decision:**
+  - **Strict DTO Separation:** `STAFF`/`ADMIN` endpoints return `AdminQuestionResponse` (`correctOptionIndex`, `explanation`), whereas `STUDENT` endpoints return `StudentQuestionDto` (omitting `correctOptionIndex` and `explanation`) only after verifying test eligibility and an active `IN_PROGRESS` `TestAttempt`.
+  - **Server-Authoritative Timer & Autosave:** `POST /api/v1/aptitude/tests/{testId}/attempts/start` sets `started_at = now()` and `expires_at = started_at + duration_minutes`. Client autosaves answers (`PUT /api/v1/aptitude/attempts/{attemptId}/answers`) so reloads or proctoring eliminations never lose progress.
+  - **Idempotent & Authoritative Submission:** `POST /api/v1/aptitude/attempts/{attemptId}/submit` runs inside `@Transactional` (with row lock / optimistic version check), accepts late arrivals within `grace_window_seconds` (`30s` default), transitions post-grace submissions to `TIMED_OUT` (ignoring late answer payloads), and computes `raw_score`, `max_score`, `percentage`, and `passed` exclusively on the server from `questions.correct_option_index`.
+  - **Coding Section Deferral:** Sprint 2 supports `MCQ` categories (`QUANTITATIVE`, `LOGICAL`, `VERBAL`, `TECHNICAL_MCQ`), deferring `CODING` execution and grading completely to Sprint 3 (`services/compiler-service:8083`).
+- **Trade-Off (Plain English):** Server-owned timers, autosaved answers, and server-side grading eliminate `AI-MAT`'s client-side answer leakage (`/result` Firestore query), unanswered timer expirations, and forged scores, at the cost of periodic `PUT /answers` writes and a 30-second network grace buffer.
+
+## ADR-010: Client-Side TF.js Proctoring Migration, Next.js 16 Compatibility & Render 512 MB Guardrails
+- **Decision:**
+  - **Single-Instance Lazy Web Worker:** Migrate `proctoring.worker.ts` to `frontend/modules/aptitude/workers/proctoring.worker.ts` and load `@tensorflow/tfjs`, `@tensorflow-models/coco-ssd`, and `@tensorflow-models/blazeface` **only inside the Worker** on exam/precheck routes (removing `AI-MAT`'s duplicate main-thread model load and keeping `frontend/app/layout.tsx` free of TF.js).
+  - **Next.js `16.4.6` (`cacheComponents: true`) & Accessibility Fixes:** Wrap all `/aptitude/**` Client Components in `<Suspense>`, replace `AI-MAT`'s global `keydown` `e.preventDefault()` bug with targeted shortcut/visibility/fullscreen monitors so keyboard navigation works, and fix `IdentityCapture` timer leaks.
+  - **Local TF.js Room-Scan Replacement:** Replace `AI-MAT`'s external Genkit/Gemini `roomScanValidation` flow with deterministic local TF.js Worker frame checks (live feed + `1` person, `0` phones over the scan window), eliminating external AI API keys/quotas.
+  - **Compact Telemetry Ingestion (Render 512 MB Safe):** Keep all video/CV inference in the browser and send only compact JSON events (`<= 8 KB`, no `data:image/*` base64 blobs) to `POST /api/v1/aptitude/attempts/{attemptId}/proctoring-events`, deduplicated by `clientEventId` and auto-transitioning to `ELIMINATED` when `strike_count >= test.max_strikes`.
+- **Trade-Off (Plain English):** Running TF.js strictly inside one browser Web Worker and persisting only ~300-byte JSON strike events keeps `aptitude-service` well within Render's 512 MB RAM cap while removing paid Gemini dependencies. Client CV serves as a deterrent, while server-side timers, strike elimination, and grading provide hard enforcement.

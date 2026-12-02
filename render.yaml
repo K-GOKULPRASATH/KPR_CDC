@@ -73,6 +73,10 @@ services:
         value: "12"
       - key: ALLOW_ADMIN_REGISTRATION
         value: "false"
+      - key: ADMIN_BOOTSTRAP_PASSWORD
+        sync: false
+      - key: ADMIN_BOOTSTRAP_NAME
+        value: "KPR-PIP Administrator"
       # Comma-separated frontend origin(s), e.g. https://kpr-pip.vercel.app
       - key: CORS_ALLOWED_ORIGINS
         sync: false

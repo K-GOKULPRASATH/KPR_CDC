@@ -3,6 +3,7 @@ package com.kpr.pip.security;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import com.kpr.pip.entity.Designation;
 import com.kpr.pip.entity.Role;
 import com.kpr.pip.entity.User;
 import io.jsonwebtoken.Claims;
@@ -64,15 +65,18 @@ class JwtServiceTest {
         );
 
         UUID userId = UUID.randomUUID();
-        User user = createUser(userId, "student@kpr.edu", Role.STUDENT, "CSE");
+        User user = createUser(userId, "23cb001@kpriet.ac.in", Role.STUDENT, "CSBS");
+        user.setPassingYear(2027);
 
         String token = jwtService.generateAccessToken(user);
         JwtService.JwtClaims parsed = jwtService.parseAndVerify(token);
 
         assertThat(parsed.userId()).isEqualTo(userId);
-        assertThat(parsed.email()).isEqualTo("student@kpr.edu");
+        assertThat(parsed.email()).isEqualTo("23cb001@kpriet.ac.in");
         assertThat(parsed.role()).isEqualTo(Role.STUDENT);
-        assertThat(parsed.department()).isEqualTo("CSE");
+        assertThat(parsed.designation()).isEqualTo(Designation.REGULAR_STUDENT);
+        assertThat(parsed.department()).isEqualTo("CSBS");
+        assertThat(parsed.passingYear()).isEqualTo(2027);
         assertThat(parsed.jti()).isNotBlank();
         assertThat(UUID.fromString(parsed.jti())).isNotNull();
         assertThat(jwtService.getAccessExpirationSeconds()).isEqualTo(900L);

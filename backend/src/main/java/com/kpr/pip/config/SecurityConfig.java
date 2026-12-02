@@ -134,6 +134,7 @@ public class SecurityConfig {
                     "/actuator/health/**"
                 ).permitAll()
                 .requestMatchers("/error").permitAll()
+                .requestMatchers("/api/v1/auth/admin/**").hasRole("ADMIN")
                 .requestMatchers("/api/v1/auth/me").authenticated()
                 .anyRequest().authenticated()
             )

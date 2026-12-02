@@ -26,7 +26,8 @@ import java.util.UUID;
         @UniqueConstraint(name = "uk_users_email", columnNames = "email")
     },
     indexes = {
-        @Index(name = "idx_users_role_department", columnList = "role, department")
+        @Index(name = "idx_users_role_department", columnList = "role, department"),
+        @Index(name = "idx_users_department_passing_year", columnList = "department, passing_year")
     }
 )
 public class User {
@@ -49,8 +50,15 @@ public class User {
     @Column(name = "role", nullable = false, length = 20)
     private Role role;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "designation", nullable = false, length = 40)
+    private Designation designation = Designation.REGULAR_STUDENT;
+
     @Column(name = "department", nullable = false, length = 100)
     private String department;
+
+    @Column(name = "passing_year")
+    private Integer passingYear;
 
     @Column(name = "is_active", nullable = false)
     private boolean active = true;
@@ -89,6 +97,9 @@ public class User {
         }
         if (this.department != null) {
             this.department = this.department.trim();
+        }
+        if (this.designation == null) {
+            this.designation = Designation.REGULAR_STUDENT;
         }
     }
 
@@ -132,12 +143,28 @@ public class User {
         this.role = role;
     }
 
+    public Designation getDesignation() {
+        return designation;
+    }
+
+    public void setDesignation(Designation designation) {
+        this.designation = designation;
+    }
+
     public String getDepartment() {
         return department;
     }
 
     public void setDepartment(String department) {
         this.department = department;
+    }
+
+    public Integer getPassingYear() {
+        return passingYear;
+    }
+
+    public void setPassingYear(Integer passingYear) {
+        this.passingYear = passingYear;
     }
 
     public boolean isActive() {

@@ -1,46 +1,61 @@
 "use client";
 
-import { useCallback, useState, type FormEvent } from "react";
+import { useCallback, useMemo, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import {
   extractFormErrors,
   resolveSafePostAuthRedirect,
-  validateEmailField,
 } from "@/modules/auth/hooks/authFormUtils";
 import { useAuth } from "@/modules/auth/hooks/useAuth";
-import type { RegisterRequest, Role } from "@/modules/auth/types/auth.types";
+import type { Designation, RegisterRequest } from "@/modules/auth/types/auth.types";
+import {
+  PLACEMENT_DEPARTMENT,
+  resolveKprietEmail,
+  type ResolvedKprietEmail,
+} from "@/modules/auth/utils/kprietEmailPolicy";
 
 const REGISTER_FIELDS = [
   "name",
   "email",
   "password",
-  "role",
   "department",
+  "designation",
 ] as const;
 
-const VALID_ROLES: readonly Role[] = ["STUDENT", "STAFF", "ADMIN"];
+export type RegisterFormValues = {
+  name: string;
+  email: string;
+  password: string;
+  department: string;
+  designation: Designation | "";
+};
 
-export type RegisterFieldErrors = Partial<Record<keyof RegisterRequest, string>>;
+export type RegisterFieldErrors = Partial<
+  Record<keyof RegisterFormValues, string>
+>;
 
 export interface UseRegisterFormOptions {
   redirectTo?: string | null;
-  defaultRole?: Role;
 }
 
 export interface UseRegisterFormResult {
-  values: RegisterRequest;
+  values: RegisterFormValues;
+  resolvedEmail: ResolvedKprietEmail;
   fieldErrors: RegisterFieldErrors;
   errorMessage: string | null;
   isSubmitting: boolean;
-  setField: <K extends keyof RegisterRequest>(
+  setField: <K extends keyof RegisterFormValues>(
     field: K,
-    value: RegisterRequest[K]
+    value: RegisterFormValues[K]
   ) => void;
   handleSubmit: (event?: FormEvent<HTMLFormElement>) => Promise<boolean>;
   resetErrors: () => void;
 }
 
-function validateRegisterValues(values: RegisterRequest): RegisterFieldErrors {
+function validateRegisterValues(
+  values: RegisterFormValues,
+  resolved: ResolvedKprietEmail
+): RegisterFieldErrors {
   const errors: RegisterFieldErrors = {};
 
   const trimmedName = values.name.trim();
@@ -50,9 +65,8 @@ function validateRegisterValues(values: RegisterRequest): RegisterFieldErrors {
     errors.name = "Name must be between 2 and 120 characters";
   }
 
-  const emailError = validateEmailField(values.email);
-  if (emailError) {
-    errors.email = emailError;
+  if (!resolved.valid) {
+    errors.email = resolved.reason;
   }
 
   if (!values.password) {
@@ -61,23 +75,31 @@ function validateRegisterValues(values: RegisterRequest): RegisterFieldErrors {
     errors.password = "Password must be between 8 and 72 characters";
   }
 
-  if (!VALID_ROLES.includes(values.role)) {
-    errors.role = "Role is required";
+  if (resolved.valid && resolved.departmentEditable) {
+    const trimmedDept = values.department.trim();
+    if (!trimmedDept) {
+      errors.department = "Department is required";
+    } else if (trimmedDept.length < 2 || trimmedDept.length > 100) {
+      errors.department = "Department must be between 2 and 100 characters";
+    }
   }
 
-  const trimmedDepartment = values.department.trim();
-  if (!trimmedDepartment) {
-    errors.department = "Department is required";
-  } else if (trimmedDepartment.length < 2 || trimmedDepartment.length > 100) {
-    errors.department = "Department must be between 2 and 100 characters";
+  if (
+    resolved.valid &&
+    resolved.requiresPlacementSubRole &&
+    values.designation !== "PLACEMENT_OFFICER" &&
+    values.designation !== "TECHNICAL_TRAINER"
+  ) {
+    errors.designation =
+      "Select Placement Officer or Technical Trainer for the Placement department.";
   }
 
   return errors;
 }
 
 /**
- * Manages registration form state, client-side validation matching Spring Boot
- * constraints, ProblemDetail field/banner error mapping, and safe navigation.
+ * Manages registration form state with live KPRIET email-pattern role & designation
+ * detection, department/Placement sub-role validation, and RFC 7807 error mapping.
  */
 export function useRegisterForm(
   options: UseRegisterFormOptions = {}
@@ -85,16 +107,26 @@ export function useRegisterForm(
   const router = useRouter();
   const { register } = useAuth();
 
-  const [values, setValues] = useState<RegisterRequest>({
+  const [values, setValues] = useState<RegisterFormValues>({
     name: "",
     email: "",
     password: "",
-    role: options.defaultRole ?? "STUDENT",
     department: "",
+    designation: "",
   });
   const [fieldErrors, setFieldErrors] = useState<RegisterFieldErrors>({});
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
+
+  const resolvedEmail = useMemo(
+    () =>
+      resolveKprietEmail(
+        values.email,
+        values.department,
+        values.designation || undefined
+      ),
+    [values.department, values.designation, values.email]
+  );
 
   const resetErrors = useCallback(() => {
     setFieldErrors({});
@@ -102,8 +134,21 @@ export function useRegisterForm(
   }, []);
 
   const setField = useCallback(
-    <K extends keyof RegisterRequest>(field: K, value: RegisterRequest[K]) => {
-      setValues((prev) => ({ ...prev, [field]: value }));
+    <K extends keyof RegisterFormValues>(
+      field: K,
+      value: RegisterFormValues[K]
+    ) => {
+      setValues((prev) => {
+        const next = { ...prev, [field]: value };
+        if (
+          field === "department" &&
+          String(value).trim().toLowerCase() !==
+            PLACEMENT_DEPARTMENT.toLowerCase()
+        ) {
+          next.designation = "";
+        }
+        return next;
+      });
       setFieldErrors((prev) => {
         if (!prev[field]) {
           return prev;
@@ -124,7 +169,7 @@ export function useRegisterForm(
         return false;
       }
 
-      const validationErrors = validateRegisterValues(values);
+      const validationErrors = validateRegisterValues(values, resolvedEmail);
       if (Object.keys(validationErrors).length > 0) {
         setFieldErrors(validationErrors);
         setErrorMessage(null);
@@ -136,13 +181,27 @@ export function useRegisterForm(
       setErrorMessage(null);
 
       try {
-        await register({
+        const effectiveDepartment =
+          resolvedEmail.valid && !resolvedEmail.departmentEditable
+            ? resolvedEmail.inferredDepartment
+            : values.department.trim() ||
+              (resolvedEmail.valid ? resolvedEmail.inferredDepartment : undefined);
+
+        const payload: RegisterRequest = {
           name: values.name.trim(),
           email: values.email.trim(),
           password: values.password,
-          role: values.role,
-          department: values.department.trim(),
-        });
+          ...(effectiveDepartment ? { department: effectiveDepartment } : {}),
+          ...(resolvedEmail.valid && resolvedEmail.requiresPlacementSubRole
+            ? {
+                designation: values.designation as
+                  | "PLACEMENT_OFFICER"
+                  | "TECHNICAL_TRAINER",
+              }
+            : {}),
+        };
+
+        await register(payload);
         const target = resolveSafePostAuthRedirect(options.redirectTo);
         router.replace(target);
         return true;
@@ -159,11 +218,12 @@ export function useRegisterForm(
         setIsSubmitting(false);
       }
     },
-    [isSubmitting, options.redirectTo, register, router, values]
+    [isSubmitting, options.redirectTo, register, resolvedEmail, router, values]
   );
 
   return {
     values,
+    resolvedEmail,
     fieldErrors,
     errorMessage,
     isSubmitting,

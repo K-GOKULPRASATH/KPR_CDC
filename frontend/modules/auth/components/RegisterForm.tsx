@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useRegisterForm } from "@/modules/auth/hooks/useRegisterForm";
-import type { Role } from "@/modules/auth/types/auth.types";
+import type { Designation } from "@/modules/auth/types/auth.types";
+import { PLACEMENT_SUBROLES } from "@/modules/auth/utils/kprietEmailPolicy";
 import {
   AuthCardShell,
   FieldError,
@@ -13,24 +14,23 @@ import {
   getControlClassName,
 } from "@/modules/auth/components/AuthFormPrimitives";
 
-const SELF_REGISTER_ROLES: ReadonlyArray<{ value: Role; label: string }> = [
-  { value: "STUDENT", label: "Student" },
-  { value: "STAFF", label: "Staff / Faculty" },
-];
-
 const DEPARTMENT_SUGGESTIONS = [
   "CSE",
+  "CSBS",
   "ECE",
   "EEE",
   "IT",
   "MECH",
   "CIVIL",
   "AI & DS",
+  "AI & ML",
   "Placement",
 ] as const;
 
 /**
- * Accessible, brand-neutral registration form wired to `useRegisterForm`.
+ * Accessible, brand-neutral registration form that automatically resolves role
+ * and designation from `@kpriet.ac.in` email patterns, with Placement sub-role
+ * selection (`Placement Officer` / `Technical Trainer`) for Placement staff.
  */
 export function RegisterForm() {
   const searchParams = useSearchParams();
@@ -38,6 +38,7 @@ export function RegisterForm() {
 
   const {
     values,
+    resolvedEmail,
     fieldErrors,
     errorMessage,
     isSubmitting,
@@ -45,7 +46,6 @@ export function RegisterForm() {
     handleSubmit,
   } = useRegisterForm({
     redirectTo: redirectParam,
-    defaultRole: "STUDENT",
   });
 
   const loginHref = redirectParam
@@ -56,14 +56,17 @@ export function RegisterForm() {
     ? "register-password-hint register-password-error"
     : "register-password-hint";
 
-  const roleDescribedBy = fieldErrors.role
-    ? "register-role-hint register-role-error"
-    : "register-role-hint";
+  const showEditableDepartment =
+    resolvedEmail.valid && resolvedEmail.departmentEditable;
+  const showLockedDepartment =
+    resolvedEmail.valid && !resolvedEmail.departmentEditable;
+  const showPlacementDropdown =
+    resolvedEmail.valid && resolvedEmail.requiresPlacementSubRole;
 
   return (
     <AuthCardShell
       title="Create your account"
-      subtitle="Register as a student or staff member to access KPR-PIP."
+      subtitle="Role and access scope are assigned automatically from your @kpriet.ac.in email."
       footer={
         <p>
           Already have an account?{" "}
@@ -114,7 +117,7 @@ export function RegisterForm() {
             htmlFor="register-email"
             className="block text-sm font-medium text-slate-800"
           >
-            Email address
+            Institutional email
           </label>
           <div className="mt-1.5">
             <input
@@ -125,18 +128,166 @@ export function RegisterForm() {
               maxLength={255}
               required
               disabled={isSubmitting}
-              placeholder="you@kpriet.ac.in"
+              placeholder="23cb001@kpriet.ac.in or gokulprasath.k@kpriet.ac.in"
               value={values.email}
               onChange={(e) => setField("email", e.target.value)}
               aria-invalid={Boolean(fieldErrors.email)}
               aria-describedby={
-                fieldErrors.email ? "register-email-error" : undefined
+                fieldErrors.email
+                  ? "register-email-pattern-guide register-email-error"
+                  : "register-email-pattern-guide"
               }
               className={getControlClassName(Boolean(fieldErrors.email))}
             />
           </div>
           <FieldError id="register-email-error" message={fieldErrors.email} />
+
+          <div
+            id="register-email-pattern-guide"
+            aria-live="polite"
+            className="mt-2 rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600"
+          >
+            {!values.email.trim() ? (
+              <div className="space-y-1">
+                <p className="font-medium text-slate-700">
+                  Accepted KPRIET email patterns:
+                </p>
+                <ul className="list-disc space-y-0.5 pl-4">
+                  <li>
+                    <span className="font-mono">23cb001@kpriet.ac.in</span> — Regular Student (Dept + Passing Year)
+                  </li>
+                  <li>
+                    <span className="font-mono">24cbl03@kpriet.ac.in</span> — Lateral Student (Dept + Passing Year)
+                  </li>
+                  <li>
+                    <span className="font-mono">gokulprasath.k@kpriet.ac.in</span> — Staff / Placement
+                  </li>
+                  <li>
+                    <span className="font-mono">aids@kpriet.ac.in</span> — Dept Office (e.g., cse / aids / placement)
+                  </li>
+                </ul>
+              </div>
+            ) : resolvedEmail.valid ? (
+              <div className="space-y-0.5">
+                <p className="font-medium text-slate-900">
+                  Detected: {resolvedEmail.label}{" "}
+                  <span className="ml-1 inline-flex items-center rounded bg-slate-200 px-1.5 py-0.5 text-[11px] font-semibold text-slate-800">
+                    {resolvedEmail.role}
+                  </span>
+                </p>
+                <p className="text-slate-600">{resolvedEmail.scopeSummary}</p>
+              </div>
+            ) : (
+              <p className="text-amber-800">{resolvedEmail.reason}</p>
+            )}
+          </div>
         </div>
+
+        {showLockedDepartment && (
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div>
+              <span className="block text-sm font-medium text-slate-800">
+                Assigned department
+              </span>
+              <div className="mt-1.5 rounded-md border border-slate-200 bg-slate-100 px-3 py-2 text-sm font-medium text-slate-800">
+                {resolvedEmail.inferredDepartment}
+              </div>
+            </div>
+            {resolvedEmail.inferredPassingYear !== null && (
+              <div>
+                <span className="block text-sm font-medium text-slate-800">
+                  Passing year cohort
+                </span>
+                <div className="mt-1.5 rounded-md border border-slate-200 bg-slate-100 px-3 py-2 text-sm font-medium text-slate-800">
+                  {resolvedEmail.inferredPassingYear}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {showEditableDepartment && (
+          <div>
+            <label
+              htmlFor="register-department"
+              className="block text-sm font-medium text-slate-800"
+            >
+              Department
+            </label>
+            <div className="mt-1.5">
+              <input
+                id="register-department"
+                name="department"
+                type="text"
+                list="register-department-options"
+                minLength={2}
+                maxLength={100}
+                required
+                disabled={isSubmitting}
+                placeholder="Select department (or Placement)"
+                value={values.department}
+                onChange={(e) => setField("department", e.target.value)}
+                aria-invalid={Boolean(fieldErrors.department)}
+                aria-describedby={
+                  fieldErrors.department
+                    ? "register-department-error"
+                    : undefined
+                }
+                className={getControlClassName(Boolean(fieldErrors.department))}
+              />
+              <datalist id="register-department-options">
+                {DEPARTMENT_SUGGESTIONS.map((dept) => (
+                  <option key={dept} value={dept} />
+                ))}
+              </datalist>
+            </div>
+            <FieldError
+              id="register-department-error"
+              message={fieldErrors.department}
+            />
+          </div>
+        )}
+
+        {showPlacementDropdown && (
+          <div>
+            <label
+              htmlFor="register-placement-designation"
+              className="block text-sm font-medium text-slate-800"
+            >
+              Placement role
+            </label>
+            <div className="mt-1.5">
+              <select
+                id="register-placement-designation"
+                name="designation"
+                required
+                disabled={isSubmitting}
+                value={values.designation}
+                onChange={(e) =>
+                  setField("designation", e.target.value as Designation | "")
+                }
+                aria-invalid={Boolean(fieldErrors.designation)}
+                aria-describedby={
+                  fieldErrors.designation
+                    ? "register-designation-error"
+                    : undefined
+                }
+                className={getControlClassName(Boolean(fieldErrors.designation))}
+              >
+                <option value="">Select Placement Officer or Technical Trainer</option>
+                {PLACEMENT_SUBROLES.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <FieldError
+              id="register-designation-error"
+              message={fieldErrors.designation}
+            />
+          </div>
+        )}
 
         <div>
           <label
@@ -169,78 +320,9 @@ export function RegisterForm() {
           />
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div>
-            <label
-              htmlFor="register-role"
-              className="block text-sm font-medium text-slate-800"
-            >
-              Role
-            </label>
-            <div className="mt-1.5">
-              <select
-                id="register-role"
-                name="role"
-                required
-                disabled={isSubmitting}
-                value={values.role}
-                onChange={(e) => setField("role", e.target.value as Role)}
-                aria-invalid={Boolean(fieldErrors.role)}
-                aria-describedby={roleDescribedBy}
-                className={getControlClassName(Boolean(fieldErrors.role))}
-              >
-                {SELF_REGISTER_ROLES.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <FieldError id="register-role-error" message={fieldErrors.role} />
-          </div>
-
-          <div>
-            <label
-              htmlFor="register-department"
-              className="block text-sm font-medium text-slate-800"
-            >
-              Department
-            </label>
-            <div className="mt-1.5">
-              <input
-                id="register-department"
-                name="department"
-                type="text"
-                list="register-department-options"
-                minLength={2}
-                maxLength={100}
-                required
-                disabled={isSubmitting}
-                placeholder="e.g., CSE"
-                value={values.department}
-                onChange={(e) => setField("department", e.target.value)}
-                aria-invalid={Boolean(fieldErrors.department)}
-                aria-describedby={
-                  fieldErrors.department ? "register-department-error" : undefined
-                }
-                className={getControlClassName(Boolean(fieldErrors.department))}
-              />
-              <datalist id="register-department-options">
-                {DEPARTMENT_SUGGESTIONS.map((dept) => (
-                  <option key={dept} value={dept} />
-                ))}
-              </datalist>
-            </div>
-            <FieldError
-              id="register-department-error"
-              message={fieldErrors.department}
-            />
-          </div>
-        </div>
-
-        <p id="register-role-hint" className="text-xs text-slate-500">
-          Note: <span className="font-medium text-slate-700">ADMIN</span>{" "}
-          accounts are provisioned internally and cannot be self-registered.
+        <p className="text-xs text-slate-500">
+          Note: <span className="font-medium text-slate-700">admin@kpriet.ac.in</span>{" "}
+          is provisioned internally to grant and revoke institutional access.
         </p>
 
         <button

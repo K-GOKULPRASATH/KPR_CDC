@@ -35,6 +35,23 @@ public class GlobalExceptionHandler {
         this.problemDetailFactory = problemDetailFactory;
     }
 
+    @ExceptionHandler(FieldValidationException.class)
+    public ResponseEntity<ProblemDetail> handleFieldValidationException(
+        FieldValidationException ex,
+        HttpServletRequest request
+    ) {
+        ProblemDetail problem = problemDetailFactory.build(
+            ex.getStatus(),
+            ex.getTypeSuffix(),
+            ex.getTitle(),
+            ex.getMessage(),
+            ex.getErrorCode(),
+            request,
+            ex.getFieldErrors()
+        );
+        return problemResponse(ex.getStatus(), problem);
+    }
+
     @ExceptionHandler(AuthException.class)
     public ResponseEntity<ProblemDetail> handleAuthException(
         AuthException ex,

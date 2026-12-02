@@ -9,7 +9,9 @@ import {
   ApiError,
   type LoginRequest,
   type RegisterRequest,
+  type Role,
   type SessionAuthResponse,
+  type UpdateUserAccessRequest,
   type UserResponse,
 } from "@/modules/auth/types/auth.types";
 
@@ -110,5 +112,44 @@ export const authService = {
    */
   getMe(): Promise<UserResponse> {
     return apiClient.get<UserResponse>("/api/v1/auth/me");
+  },
+
+  /**
+   * Lists user accounts for ADMIN access governance (`admin@kpriet.ac.in`).
+   */
+  listAdminUsers(filters?: {
+    role?: Role;
+    department?: string;
+    passingYear?: number;
+    active?: boolean;
+    search?: string;
+  }): Promise<UserResponse[]> {
+    const params = new URLSearchParams();
+    if (filters?.role) params.set("role", filters.role);
+    if (filters?.department) params.set("department", filters.department);
+    if (typeof filters?.passingYear === "number") {
+      params.set("passingYear", String(filters.passingYear));
+    }
+    if (typeof filters?.active === "boolean") {
+      params.set("active", String(filters.active));
+    }
+    if (filters?.search?.trim()) params.set("search", filters.search.trim());
+    const query = params.toString();
+    return apiClient.get<UserResponse[]>(
+      `/api/v1/auth/admin/users${query ? `?${query}` : ""}`
+    );
+  },
+
+  /**
+   * Grants or revokes login access (and optional role/designation scope) for a user.
+   */
+  updateUserAccess(
+    userId: string,
+    payload: UpdateUserAccessRequest
+  ): Promise<UserResponse> {
+    return apiClient.patch<UserResponse>(
+      `/api/v1/auth/admin/users/${encodeURIComponent(userId)}/access`,
+      payload
+    );
   },
 };

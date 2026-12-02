@@ -1,5 +1,6 @@
 package com.kpr.pip.security;
 
+import com.kpr.pip.entity.Designation;
 import com.kpr.pip.entity.Role;
 import com.kpr.pip.entity.User;
 import com.kpr.pip.service.AccessTokenProvider;
@@ -44,7 +45,15 @@ public class JwtService implements AccessTokenProvider {
     /**
      * Verified identity claims extracted from an RS256 access token.
      */
-    public record JwtClaims(UUID userId, String email, Role role, String department, String jti) {
+    public record JwtClaims(
+        UUID userId,
+        String email,
+        Role role,
+        Designation designation,
+        String department,
+        Integer passingYear,
+        String jti
+    ) {
     }
 
     private final RSAPrivateKey privateKey;
@@ -117,7 +126,11 @@ public class JwtService implements AccessTokenProvider {
         Instant now = Instant.now();
         Instant expiry = now.plusMillis(accessExpirationMs);
 
-        return Jwts.builder()
+        Designation designation = user.getDesignation() != null
+            ? user.getDesignation()
+            : defaultDesignationForRole(user.getRole());
+
+        var builder = Jwts.builder()
             .header()
                 .keyId(keyId)
                 .and()
@@ -128,7 +141,14 @@ public class JwtService implements AccessTokenProvider {
             .expiration(Date.from(expiry))
             .claim("email", user.getEmail())
             .claim("role", user.getRole().name())
-            .claim("department", user.getDepartment())
+            .claim("designation", designation.name())
+            .claim("department", user.getDepartment());
+
+        if (user.getPassingYear() != null) {
+            builder.claim("passingYear", user.getPassingYear());
+        }
+
+        return builder
             .signWith(privateKey, Jwts.SIG.RS256)
             .compact();
     }
@@ -148,20 +168,38 @@ public class JwtService implements AccessTokenProvider {
         String subject = claims.getSubject();
         String email = claims.get("email", String.class);
         String roleClaim = claims.get("role", String.class);
+        String designationClaim = claims.get("designation", String.class);
         String department = claims.get("department", String.class);
+        Number passingYearClaim = claims.get("passingYear", Number.class);
         String jti = claims.getId();
 
         if (subject == null || email == null || roleClaim == null || department == null || jti == null) {
             throw new JwtException("JWT is missing one or more required claims.");
         }
 
+        Role role = Role.valueOf(roleClaim);
+        Designation designation = designationClaim != null
+            ? Designation.valueOf(designationClaim)
+            : defaultDesignationForRole(role);
+        Integer passingYear = passingYearClaim != null ? passingYearClaim.intValue() : null;
+
         return new JwtClaims(
             UUID.fromString(subject),
             email,
-            Role.valueOf(roleClaim),
+            role,
+            designation,
             department,
+            passingYear,
             jti
         );
+    }
+
+    private static Designation defaultDesignationForRole(Role role) {
+        return switch (role) {
+            case STUDENT -> Designation.REGULAR_STUDENT;
+            case STAFF -> Designation.DEPARTMENT_COORDINATOR;
+            case ADMIN -> Designation.PLATFORM_ADMIN;
+        };
     }
 
     public Map<String, Object> getJwkSet() {

@@ -1,8 +1,13 @@
 "use client";
 
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useLoginForm } from "@/modules/auth/hooks/useLoginForm";
+import {
+  LOGIN_PORTAL_OPTIONS,
+  resolveKprietEmail,
+} from "@/modules/auth/utils/kprietEmailPolicy";
 import {
   AuthCardShell,
   FieldError,
@@ -13,11 +18,15 @@ import {
 } from "@/modules/auth/components/AuthFormPrimitives";
 
 /**
- * Accessible, brand-neutral sign-in form wired to `useLoginForm`.
+ * Accessible, brand-neutral sign-in form with KPRIET identity-type selector
+ * and live `@kpriet.ac.in` email pattern recognition.
  */
 export function LoginForm() {
   const searchParams = useSearchParams();
   const redirectParam = searchParams.get("redirect");
+  const [selectedPortalId, setSelectedPortalId] = useState<string>(
+    LOGIN_PORTAL_OPTIONS[0].id
+  );
 
   const {
     values,
@@ -28,14 +37,41 @@ export function LoginForm() {
     handleSubmit,
   } = useLoginForm({ redirectTo: redirectParam });
 
+  const selectedPortal = useMemo(
+    () =>
+      LOGIN_PORTAL_OPTIONS.find((item) => item.id === selectedPortalId) ??
+      LOGIN_PORTAL_OPTIONS[0],
+    [selectedPortalId]
+  );
+
+  const detectedIdentity = useMemo(
+    () =>
+      values.email.trim()
+        ? resolveKprietEmail(values.email, "Department")
+        : null,
+    [values.email]
+  );
+
   const registerHref = redirectParam
     ? `/register?redirect=${encodeURIComponent(redirectParam)}`
     : "/register";
 
+  function handlePortalSelect(portalId: string) {
+    setSelectedPortalId(portalId);
+    const option = LOGIN_PORTAL_OPTIONS.find((item) => item.id === portalId);
+    if (!option) return;
+
+    if (portalId === "placement-director") {
+      setField("email", "placement@kpriet.ac.in");
+    } else if (portalId === "admin") {
+      setField("email", "admin@kpriet.ac.in");
+    }
+  }
+
   return (
     <AuthCardShell
       title="Sign in to KPR-PIP"
-      subtitle="Enter your institutional credentials to continue."
+      subtitle="Choose your institutional login type or enter your @kpriet.ac.in email."
       footer={
         <p>
           New to KPR-PIP?{" "}
@@ -48,15 +84,42 @@ export function LoginForm() {
         </p>
       }
     >
-      <form onSubmit={handleSubmit} noValidate className="space-y-5">
+      <form onSubmit={handleSubmit} noValidate className="space-y-4">
         <FormAlert message={errorMessage} />
+
+        <div>
+          <label
+            htmlFor="login-portal-role"
+            className="block text-sm font-medium text-slate-800"
+          >
+            Login as
+          </label>
+          <div className="mt-1.5">
+            <select
+              id="login-portal-role"
+              value={selectedPortalId}
+              disabled={isSubmitting}
+              onChange={(e) => handlePortalSelect(e.target.value)}
+              className={getControlClassName(false)}
+            >
+              {LOGIN_PORTAL_OPTIONS.map((option) => (
+                <option key={option.id} value={option.id}>
+                  {option.label} ({option.patternExample})
+                </option>
+              ))}
+            </select>
+          </div>
+          <p className="mt-1 text-xs text-slate-500">
+            {selectedPortal.scopeNote}
+          </p>
+        </div>
 
         <div>
           <label
             htmlFor="login-email"
             className="block text-sm font-medium text-slate-800"
           >
-            Email address
+            Institutional email
           </label>
           <div className="mt-1.5">
             <input
@@ -66,15 +129,37 @@ export function LoginForm() {
               autoComplete="email"
               required
               disabled={isSubmitting}
-              placeholder="you@kpriet.ac.in"
+              placeholder={selectedPortal.patternExample}
               value={values.email}
               onChange={(e) => setField("email", e.target.value)}
               aria-invalid={Boolean(fieldErrors.email)}
-              aria-describedby={fieldErrors.email ? "login-email-error" : undefined}
+              aria-describedby={
+                fieldErrors.email ? "login-email-error" : "login-email-detected"
+              }
               className={getControlClassName(Boolean(fieldErrors.email))}
             />
           </div>
           <FieldError id="login-email-error" message={fieldErrors.email} />
+
+          {detectedIdentity && (
+            <p
+              id="login-email-detected"
+              aria-live="polite"
+              className="mt-1.5 text-xs text-slate-600"
+            >
+              {detectedIdentity.valid ? (
+                <>
+                  Identified pattern:{" "}
+                  <span className="font-medium text-slate-900">
+                    {detectedIdentity.label}
+                  </span>{" "}
+                  ({detectedIdentity.role})
+                </>
+              ) : (
+                <span className="text-amber-800">{detectedIdentity.reason}</span>
+              )}
+            </p>
+          )}
         </div>
 
         <div>

@@ -49,23 +49,30 @@ public class AuthServiceImpl implements AuthService {
     @Override
     @Transactional
     public AuthResponse register(RegisterRequest request) {
-        if (request.role() == Role.ADMIN && !allowAdminRegistration) {
+        KprietEmailPolicy.ResolvedIdentity resolved = KprietEmailPolicy.resolveForRegistration(
+            request.email(),
+            request.department(),
+            request.designation()
+        );
+
+        if (resolved.role() == Role.ADMIN && !allowAdminRegistration) {
             throw new RoleRegistrationRestrictedException(
-                "Self-registration with the ADMIN role is not permitted."
+                "Self-registration for admin@kpriet.ac.in is restricted. Provision via admin bootstrap."
             );
         }
 
-        String normalizedEmail = normalizeEmail(request.email());
-        if (userRepository.existsByEmailIgnoreCase(normalizedEmail)) {
+        if (userRepository.existsByEmailIgnoreCase(resolved.normalizedEmail())) {
             throw new EmailAlreadyExistsException();
         }
 
         User user = new User();
         user.setName(request.name().trim());
-        user.setEmail(normalizedEmail);
+        user.setEmail(resolved.normalizedEmail());
         user.setPasswordHash(passwordEncoder.encode(request.password()));
-        user.setRole(request.role());
-        user.setDepartment(request.department().trim());
+        user.setRole(resolved.role());
+        user.setDesignation(resolved.designation());
+        user.setDepartment(resolved.department());
+        user.setPassingYear(resolved.passingYear());
         user.setActive(true);
 
         User savedUser = userRepository.save(user);

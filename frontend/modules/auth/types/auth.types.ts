@@ -4,6 +4,20 @@
 export type Role = "STUDENT" | "STAFF" | "ADMIN";
 
 /**
+ * Institutional designations resolved from `@kpriet.ac.in` email patterns
+ * and registration context.
+ */
+export type Designation =
+  | "REGULAR_STUDENT"
+  | "LATERAL_STUDENT"
+  | "DEPARTMENT_COORDINATOR"
+  | "PLACEMENT_OFFICER"
+  | "TECHNICAL_TRAINER"
+  | "DEPARTMENT_OFFICE"
+  | "DIRECTOR_OF_PLACEMENT"
+  | "PLATFORM_ADMIN";
+
+/**
  * Public user profile returned by Core Auth endpoints (`UserResponse` DTO).
  */
 export interface UserResponse {
@@ -11,7 +25,10 @@ export interface UserResponse {
   name: string;
   email: string;
   role: Role;
+  designation: Designation;
   department: string;
+  passingYear: number | null;
+  active: boolean;
   createdAt: string;
 }
 
@@ -40,13 +57,14 @@ export interface SessionAuthResponse {
 
 /**
  * Registration payload matching Spring Boot `RegisterRequest` DTO.
+ * Role and designation are derived server-side from the `@kpriet.ac.in` email pattern.
  */
 export interface RegisterRequest {
   name: string;
   email: string;
   password: string;
-  role: Role;
-  department: string;
+  department?: string;
+  designation?: Designation;
 }
 
 /**
@@ -55,6 +73,17 @@ export interface RegisterRequest {
 export interface LoginRequest {
   email: string;
   password: string;
+}
+
+/**
+ * Administrative access update payload matching Spring Boot `UpdateUserAccessRequest`.
+ */
+export interface UpdateUserAccessRequest {
+  active: boolean;
+  role?: Role;
+  designation?: Designation;
+  department?: string;
+  passingYear?: number | null;
 }
 
 /**

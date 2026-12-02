@@ -10,7 +10,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.kpr.pip.controller.AuthController;
 import com.kpr.pip.dto.request.RegisterRequest;
-import com.kpr.pip.entity.Role;
 import com.kpr.pip.service.AuthService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -49,9 +48,8 @@ class GlobalExceptionHandlerTest {
 
         RegisterRequest request = new RegisterRequest(
             "Alice Student",
-            "alice@kpr.edu",
+            "23cs001@kpriet.ac.in",
             "StrongPass123!",
-            Role.STUDENT,
             "CSE"
         );
 
