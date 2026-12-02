@@ -5,6 +5,7 @@ import {
 } from "@/modules/auth/types/auth.types";
 
 const DEFAULT_API_URL = "http://localhost:8081";
+const DEFAULT_APTITUDE_API_URL = "http://localhost:8082";
 
 let accessToken: string | null = null;
 let refreshPromise: Promise<SessionAuthResponse> | null = null;
@@ -46,6 +47,15 @@ export function setUnauthorizedHandler(handler: (() => void) | null): void {
 
 function getApiBaseUrl(): string {
   const raw = process.env.NEXT_PUBLIC_API_URL || DEFAULT_API_URL;
+  return raw.replace(/\/+$/, "");
+}
+
+/**
+ * Resolves the Aptitude & Proctoring microservice base URL (`NEXT_PUBLIC_APTITUDE_API_URL`).
+ */
+export function getAptitudeApiBaseUrl(): string {
+  const raw =
+    process.env.NEXT_PUBLIC_APTITUDE_API_URL || DEFAULT_APTITUDE_API_URL;
   return raw.replace(/\/+$/, "");
 }
 
@@ -275,7 +285,14 @@ function shouldAttachBearerToken(resolvedUrl: string): boolean {
     }
 
     const apiOrigin = new URL(getApiBaseUrl(), fallbackOrigin).origin;
-    if (targetUrl.origin === apiOrigin) {
+    const aptitudeOrigin = new URL(
+      getAptitudeApiBaseUrl(),
+      fallbackOrigin
+    ).origin;
+    if (
+      targetUrl.origin === apiOrigin ||
+      targetUrl.origin === aptitudeOrigin
+    ) {
       return true;
     }
 

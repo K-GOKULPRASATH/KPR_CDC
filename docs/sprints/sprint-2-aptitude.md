@@ -284,27 +284,27 @@ Every error returns `ProblemDetail` (`type: "https://kpr-pip.local/problems/<suf
 - [x] **Developer Approval:** Approved Gate 1 specification & the 5 architectural defaults (`JWT_PUBLIC_KEY` offline verification, dedicated `kpr_pip_aptitude` DB, direct `NEXT_PUBLIC_APTITUDE_API_URL` calls, self-hosted/worker TF.js weights, and configurable `proctoringRequired` with Sprint 3 `CODING` deferral).
 
 ### Gate 2: Development (Strict Layer Order)
-- [ ] **`db-specialist`** — Bootstrap `services/aptitude-service/` (`pom.xml` with Spring Boot `4.2.0`, Java `21`, `data-jpa`, `flyway`, `security`, `validation`, `webmvc`, `actuator`, `jjwt` `0.12.6`, `postgresql`, `h2` test); configure `application.properties` (`PORT:8082`, `DB_POOL_MAX:5`, `open-in-view=false`, `ddl-auto=validate`) & `application-test.properties`; write `V1__init_aptitude_schema.sql`; implement JPA entities (`Question`, `TestAssessment`, `TestQuestion`, `TestAssignment`, `TestAttempt`, `AttemptAnswer`, `ProctoringEvent`), enums, JSONB mappings, and Spring Data repositories.
-- [ ] **`dto-developer`** — Create immutable Java `record` DTOs with `jakarta.validation` annotations under `com.kpr.pip.aptitude.dto.*` for admin question/test/assignment/report endpoints and student test/attempt/proctoring/result endpoints.
-- [ ] **`business-logic-developer`** — Implement `ProblemDetailFactory`, `GlobalExceptionHandler` (`400`/`401`/`403`/`404`/`409`/`422`/`500`), domain exceptions, `QuestionBankService`, `TestManagementService`, `AttemptLifecycleService` (idempotent start/resume, grace-window submit, server-side auto-scoring), and `ProctoringService` (JSONB telemetry, `clientEventId` deduplication, atomic strike increment, auto-elimination).
-- [ ] **`auth-developer`** — Implement `JwtVerificationService` (supporting static `JWT_PUBLIC_KEY` and optional `JWKS_URI` caching without any private key), `JwtAuthenticationFilter`, `AptitudeUserPrincipal`, `RestAuthenticationEntryPoint`, `RestAccessDeniedHandler`, CORS (`CORS_ALLOWED_ORIGINS`), and `SecurityConfig` (`@EnableMethodSecurity`).
-- [ ] **`controller-designer`** — Implement `AdminQuestionController`, `AdminTestController`, `StudentTestController`, and `StudentAttemptController` under `/api/v1/aptitude/**` plus JUnit 5 + MockMvc tests (`JwtVerificationServiceTest`, `ScoringAndTimerServiceTest`, `ProctoringEliminationTest`, `AptitudeControllerIntegrationTest`); verify `./mvnw test` passes.
-- [ ] **`middleware`** — Verify `frontend/proxy.ts` & `frontend/lib/auth/routeConfig.ts` guard `/aptitude/**`, and update `frontend/lib/apiClient.ts` (`shouldAttachBearerToken` allowlisting `NEXT_PUBLIC_APTITUDE_API_URL` + `getAptitudeApiBaseUrl()`).
-- [ ] **`ux`** — Install TF.js browser packages in `frontend/package.json` (and self-hosted weights if approved); build `frontend/modules/aptitude/types/aptitude.types.ts`, `services/aptitudeService.ts`, `workers/proctoring.worker.ts`, `hooks/useWebcamProctoring.ts`, `hooks/useExamBrowserGuard.ts`, `hooks/useExamTimer.ts`, and `hooks/useAptitudeAttempt.ts`.
-- [ ] **`UI`** — Build App Router pages (`/aptitude`, `/aptitude/[testId]`, `/aptitude/[testId]/result`, `/aptitude/manage`) wrapped in `<Suspense>` for Next 16 `cacheComponents`, all `frontend/modules/aptitude/components/**`, and wire links in `DashboardShell.tsx`; verify `npx tsc --noEmit`, `npm run lint`, and `npm run build` pass.
+- [x] **`db-specialist`** — Bootstrapped `services/aptitude-service/` (`pom.xml`, `application.properties`, `application-test.properties`, `V1__init_aptitude_schema.sql`, JPA entities, enums, JSONB mappings, and repositories).
+- [x] **`dto-developer`** — Created immutable Java `record` DTOs with `jakarta.validation` annotations under `com.kpr.pip.aptitude.dto.*`.
+- [x] **`business-logic-developer`** — Implemented `ProblemDetailFactory`, `GlobalExceptionHandler`, `QuestionBankService`, `TestManagementService`, `AttemptLifecycleService`, `AttemptScoringHelper`, and `ProctoringService`.
+- [x] **`auth-developer`** — Implemented `JwtVerificationService` (static `JWT_PUBLIC_KEY` + optional `JWKS_URI` caching), `JwtAuthenticationFilter`, `AptitudeUserPrincipal`, RFC 7807 security handlers, CORS, and `SecurityConfig`.
+- [x] **`controller-designer`** — Implemented `AdminQuestionController`, `AdminTestController`, `StudentTestController`, and `StudentAttemptController` plus `JwtVerificationServiceTest` and `AptitudeControllerIntegrationTest`.
+- [x] **`middleware`** — Verified `frontend/proxy.ts` & `routeConfig.ts` guard `/aptitude/**`, and updated `frontend/lib/apiClient.ts` (`getAptitudeApiBaseUrl()` + `shouldAttachBearerToken` allowlist).
+- [x] **`ux`** — Installed TF.js browser packages in `frontend/package.json`; built `aptitude.types.ts`, `aptitudeService.ts`, `proctoring.worker.ts`, and hooks (`useWebcamProctoring`, `useExamBrowserGuard`, `useExamTimer`, `useAptitudeAttempt`).
+- [x] **`UI`** — Built App Router pages (`/aptitude`, `/aptitude/[testId]`, `/aptitude/[testId]/result`, `/aptitude/manage`), `frontend/modules/aptitude/components/**`, and wired links in `DashboardShell.tsx`.
 
 ### Gate 3: Testing Criteria
-- [ ] **`backend-qa-engineer`** — Verify `./mvnw test` passes 100% in `services/aptitude-service/`: RS256 verification (valid, expired, tampered, wrong issuer -> `401`), RBAC (`STUDENT` blocked from `/admin/**` -> `403`, cross-student attempt access -> `403`), question/test lifecycle (`201`/`200`/`204`/`409`/`422`), student DTO strips `correctOptionIndex`, idempotent resume & submit, grace-window vs post-deadline `TIMED_OUT`, server-side scoring + negative marking, `clientEventId` idempotency, strike auto-elimination (`ELIMINATED`), and `/actuator/health` (`200`).
-- [ ] **`frontend-e2e-tester`** — Verify `npx tsc --noEmit`, `npm run lint`, `npm run build` (Next 16 `cacheComponents` + Web Worker bundling clean), Bearer header attachment to `:8082` + single-flight `401` refresh retry, pre-exam consent/system-check/room-scan state transitions, live timer sync, and `RoleGuard` enforcement on `/aptitude/manage`.
-- [ ] **`security-load-auditor`** — Audit zero `JWT_PRIVATE_KEY` in `aptitude-service`, no answer-key leakage in student payloads, strict `8 KB` / no-base64 `JSONB` metadata guardrails, `CORS_ALLOWED_ORIGINS` enforcement, `open-in-view=false`, Hikari pool `<= 5`, and safe `500` `ProblemDetail` responses.
+- [x] **`backend-qa-engineer`** — Verified `./mvnw test` passes 100% in `services/aptitude-service/` (RS256 verification, cohort & department RBAC, answer-key stripping, grace-window vs `TIMED_OUT`, scoring + negative marks, `clientEventId` idempotency, strike `ELIMINATED`, `/actuator/health`).
+- [x] **`frontend-e2e-tester`** — Verified `npx tsc --noEmit`, `npm run lint`, and `npm run build` pass across all 15 Next.js 16 routes + `proxy.ts` + TF.js Web Worker.
+- [x] **`security-load-auditor`** — Audited zero `JWT_PRIVATE_KEY` in `aptitude-service`, no answer-key leakage in `StudentQuestionDto`, `<= 8 KB` / no-base64 `JSONB` metadata guardrails, explicit CORS, `open-in-view=false`, and Hikari pool `<= 5`.
 
 ### Gate 4: Deployment & Render Readiness
-- [ ] **`render-devops-engineer`** — Create `services/aptitude-service/Dockerfile` (multi-stage Maven + `eclipse-temurin:21-jre-alpine`, non-root user, `-XX:MaxRAMPercentage=75.0`), `.dockerignore`, and update root `render.yaml` with `kpr-pip-aptitude-db` (`kpr_pip_aptitude`) and `kpr-pip-aptitude-service` (`healthCheckPath: /actuator/health`, `DB_POOL_MAX: 5`).
-- [ ] **`cloud-release-manager`** — Create `services/aptitude-service/.env.example` (`PORT=8082`, `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `JWT_PUBLIC_KEY`, `JWKS_URI`, `JWT_ISSUER`, `CORS_ALLOWED_ORIGINS`), update `frontend/.env.example` with `NEXT_PUBLIC_APTITUDE_API_URL`, and document post-deploy smoke tests.
+- [x] **`render-devops-engineer`** — Created `services/aptitude-service/Dockerfile`, `.dockerignore`, and added `kpr-pip-aptitude-db` + `kpr-pip-aptitude-service` to root `render.yaml` (`healthCheckPath: /actuator/health`, `DB_POOL_MAX: 5`).
+- [x] **`cloud-release-manager`** — Created `services/aptitude-service/.env.example`, updated `frontend/.env.example` with `NEXT_PUBLIC_APTITUDE_API_URL`, added `.github/workflows/sprint-2-ci.yml`, and documented post-deploy smoke tests in `docs/DEPLOYMENT.md`.
 
 ## Definition of Done
-- [ ] `./mvnw test` passes in `services/aptitude-service/`
-- [ ] `npx tsc --noEmit`, `npm run lint`, and `npm run build` pass in `frontend/`
-- [ ] Security audit green (`security-load-auditor`)
-- [ ] Render deployment artifacts (`Dockerfile`, `render.yaml`, `.env.example`) verified
-- [ ] Architecture & learning notes reviewed before committing Sprint 2
+- [x] `./mvnw test` passes in `services/aptitude-service/`
+- [x] `npx tsc --noEmit`, `npm run lint`, and `npm run build` pass in `frontend/`
+- [x] Security audit green (`security-load-auditor`)
+- [x] Render deployment artifacts (`Dockerfile`, `render.yaml`, `.env.example`) verified
+- [x] Architecture & learning notes reviewed before committing Sprint 2

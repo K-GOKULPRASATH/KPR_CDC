@@ -1,0 +1,15 @@
+package com.kpr.pip.aptitude.entity;
+
+public enum ProctoringEventType {
+    FACE_ABSENT,
+    MULTIPLE_PEOPLE,
+    MOBILE_PHONE_DETECTED,
+    HEAD_MOVEMENT,
+    NOISE_DETECTED,
+    VISIBILITY_CHANGE,
+    FULLSCREEN_EXIT,
+    KEYBOARD_DETECTED,
+    DEVICE_SHAKE,
+    SCREEN_SHARE_ENDED,
+    SYSTEM_EVENT
+}

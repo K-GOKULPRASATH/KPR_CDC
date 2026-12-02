@@ -1,0 +1,17 @@
+target/
+.git/
+.gitignore
+.gitattributes
+.env
+.env.*
+*.pem
+*.key
+HELP.md
+*.md
+*.log
+docker-compose.yml
+Dockerfile
+.dockerignore
+.idea/
+*.iml
+.DS_Store

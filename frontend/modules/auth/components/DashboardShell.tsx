@@ -17,6 +17,7 @@ interface DashboardSectionItem {
   title: string;
   summary: string;
   status: string;
+  href?: string;
 }
 
 const ROLE_DISPLAY_NAMES: Record<Role, string> = {
@@ -31,7 +32,8 @@ const ROLE_SECTIONS: Record<Role, readonly DashboardSectionItem[]> = {
       title: "Upcoming Aptitude Tests",
       summary:
         "View scheduled quantitative, logical, and verbal assessments assigned to your cohort.",
-      status: "Sprint 2 Integration",
+      status: "Open Aptitude Hub",
+      href: "/aptitude",
     },
     {
       title: "Coding Practice Compiler",
@@ -51,13 +53,15 @@ const ROLE_SECTIONS: Record<Role, readonly DashboardSectionItem[]> = {
       title: "Cohort Management",
       summary:
         "Organize department batches, mentor groups, and placement drive participation.",
-      status: "Sprint 2 Integration",
+      status: "Open Cohort Tests",
+      href: "/aptitude/manage",
     },
     {
       title: "Assessment Authoring",
       summary:
-        "Create aptitude question banks, configure timed rounds, and schedule practice tests.",
-      status: "Sprint 2 Integration",
+        "Create aptitude question banks, configure timed rounds, and review proctoring reports.",
+      status: "Open Aptitude Console",
+      href: "/aptitude/manage",
     },
     {
       title: "Student Reports",
@@ -134,9 +138,18 @@ function DashboardSectionGrid({
                 {item.summary}
               </p>
             </div>
-            <p className="mt-4 inline-flex w-fit items-center rounded bg-zinc-100 px-2 py-0.5 text-xs font-medium text-zinc-700">
-              {item.status}
-            </p>
+            {item.href ? (
+              <Link
+                href={item.href}
+                className="mt-4 inline-flex w-fit items-center rounded bg-slate-900 px-2.5 py-1 text-xs font-medium text-white hover:bg-slate-800"
+              >
+                {item.status}
+              </Link>
+            ) : (
+              <p className="mt-4 inline-flex w-fit items-center rounded bg-zinc-100 px-2 py-0.5 text-xs font-medium text-zinc-700">
+                {item.status}
+              </p>
+            )}
           </article>
         ))}
       </div>

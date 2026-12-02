@@ -12,6 +12,12 @@ databases:
     plan: free
     region: singapore
 
+  - name: kpr-pip-aptitude-db
+    databaseName: kpr_pip_aptitude
+    user: kpr_pip_aptitude_user
+    plan: free
+    region: singapore
+
 services:
   - type: web
     name: kpr-pip-backend
@@ -81,15 +87,47 @@ services:
       - key: CORS_ALLOWED_ORIGINS
         sync: false
 
+  - type: web
+    name: kpr-pip-aptitude-service
+    runtime: docker
+    rootDir: services/aptitude-service
+    dockerfilePath: ./Dockerfile
+    plan: free
+    region: singapore
+    healthCheckPath: /actuator/health
+    autoDeploy: true
+    envVars:
+      # Set DB_URL manually in Render Dashboard using internal host:
+      #   jdbc:postgresql://<internal-host>:5432/kpr_pip_aptitude?sslmode=require
+      - key: DB_URL
+        sync: false
+      - key: DB_USERNAME
+        fromDatabase:
+          name: kpr-pip-aptitude-db
+          property: user
+      - key: DB_PASSWORD
+        fromDatabase:
+          name: kpr-pip-aptitude-db
+          property: password
+      - key: DB_POOL_MAX
+        value: "5"
+      - key: JPA_DDL_AUTO
+        value: "validate"
+      - key: FLYWAY_ENABLED
+        value: "true"
+      - key: JWT_ISSUER
+        value: "kpr-pip-auth"
+      # Set Core Auth's X.509 RSA-2048 public key (never JWT_PRIVATE_KEY)
+      - key: JWT_PUBLIC_KEY
+        sync: false
+      - key: JWKS_URI
+        sync: false
+      - key: CORS_ALLOWED_ORIGINS
+        sync: false
+
 # =============================================================================
 # Future Sprint Services (ADR-001, ADR-005, ADR-006)
 # =============================================================================
-# Sprint 2 — Aptitude & Proctoring Service (Strangler-Fig migration from AI-MAT/):
-#   - Database: kpr-pip-aptitude-db (databaseName: kpr_pip_aptitude)
-#   - Web Service: aptitude-service (rootDir: services/aptitude-service, port 8082)
-#     Verifies Core Auth RS256 JWTs via JWKS/JWT_PUBLIC_KEY; calls aisdop-compiler
-#     over Render Private Network.
-#
 # Sprint 3 — AISDOP Compiler Service (Hardened Render container per ADR-005):
 #   - Private/Web Service: aisdop-compiler (rootDir: "AISDOP Compiler", port 8080)
 #     Uses non-root aisdop user, -XX:MaxRAMPercentage=35.0, Semaphore concurrency
