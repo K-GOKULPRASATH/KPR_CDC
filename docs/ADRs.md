@@ -92,3 +92,40 @@
   - **Local TF.js Room-Scan Replacement:** Replace `AI-MAT`'s external Genkit/Gemini `roomScanValidation` flow with deterministic local TF.js Worker frame checks (live feed + `1` person, `0` phones over the scan window), eliminating external AI API keys/quotas.
   - **Compact Telemetry Ingestion (Render 512 MB Safe):** Keep all video/CV inference in the browser and send only compact JSON events (`<= 8 KB`, no `data:image/*` base64 blobs) to `POST /api/v1/aptitude/attempts/{attemptId}/proctoring-events`, deduplicated by `clientEventId` and auto-transitioning to `ELIMINATED` when `strike_count >= test.max_strikes`.
 - **Trade-Off (Plain English):** Running TF.js strictly inside one browser Web Worker and persisting only ~300-byte JSON strike events keeps `aptitude-service` well within Render's 512 MB RAM cap while removing paid Gemini dependencies. Client CV serves as a deterrent, while server-side timers, strike elimination, and grading provide hard enforcement.
+
+---
+
+## Sprint 3 Architecture Decisions (`services/compiler-service` + `frontend/modules/compiler/`)
+> **Status:** Proposed (Pending Sprint 3 Gate 1 Approval)  
+> **Authors:** `solution-architect`, `sde-agent`
+
+## ADR-011: Compiler Service Boundary, PostgreSQL (`kpr_pip_compiler`) & Hidden Test-Case Protection
+- **Decision:**
+  - Create `services/compiler-service/` (Spring Boot `4.2.0`, Java `21`, port `${PORT:8083}`, package `com.kpr.pip.compiler`) mirroring `services/aptitude-service/` conventions (`Flyway` migrations + `spring.jpa.hibernate.ddl-auto=validate`, `spring.jpa.open-in-view=false`, Hikari `maximum-pool-size=5`, Actuator `/actuator/health`, RFC 7807 `ProblemDetail`).
+  - Own a dedicated PostgreSQL database `kpr_pip_compiler` (`kpr-pip-compiler-db` in `render.yaml`) storing `coding_problems`, `coding_test_cases` (`is_sample` flag separating visible samples from hidden grading cases), `coding_submissions` (immutable student cohort snapshots `student_email`, `student_department`, `student_passing_year`, `student_designation`), and `submission_case_results`.
+  - **Strict Hidden Test-Case Isolation:** Student problem DTOs omit `is_sample = false` test cases (returning only `hiddenTestCaseCount`). On `POST /api/v1/compiler/problems/{problemId}/submit`, sample and hidden cases execute server-side, while student responses strip `input`, `expectedOutput`, `actualStdout`, and `stderr` from all hidden case results.
+  - Retain `AISDOP Compiler/k8s/` and `terraform/` strictly as inactive OCI/gVisor reference (`ADR-005`).
+- **Trade-Off (Plain English):** Storing coding problems, hidden test cases, and verdicts in `kpr_pip_compiler` prevents browser-side tampering and hidden-test leakage while keeping `kpr_pip_auth` and `kpr_pip_aptitude` decoupled, at the cost of a third isolated Postgres database.
+
+## ADR-012: Render 512 MB Container & Process Sandbox Hardening
+- **Decision:**
+  - **Container Image (`services/compiler-service/Dockerfile`):** Multi-stage `maven:3.9.11-eclipse-temurin-21-alpine` (`mvn -B dependency:go-offline` cached layer) -> **`eclipse-temurin:21-jdk-jammy`** (JDK required because `javac` is missing in `jre-jammy`!) + `python3`, `nodejs`, `g++` via `--no-install-recommends`, non-root `aisdop:aisdop` user.
+  - **JVM Memory Ceiling:** `JAVA_TOOL_OPTIONS="-XX:+UseContainerSupport -XX:InitialRAMPercentage=20.0 -XX:MaxRAMPercentage=35.0 -XX:MaxMetaspaceSize=96m -XX:+UseSerialGC -XX:+ExitOnOutOfMemoryError"` (~180–250 MB JVM cap on 512 MB Render containers, leaving ~250+ MB for child compilers/runners).
+  - **Concurrency Guard (`Semaphore`):** Bound concurrent executions via `app.sandbox.max-concurrent-executions` (`SANDBOX_MAX_CONCURRENCY=1` on 512 MB Free/Starter, `3` on 2 GB Standard) with a `2000ms` acquire timeout returning `429 EXECUTION_QUEUE_BUSY` (`Retry-After: 2`).
+  - **Hardened `ProcessExecutor` & `SandboxProperties`:** Clear `pb.environment()` (only `PATH`, `HOME`, `LANG=C.UTF-8`), drain `stdout`/`stderr` in bounded `64 KB` reader threads **before** `process.waitFor(...)` (preventing 64 KB pipe deadlocks), enforce `25,000ms` total suite wall-clock cap and `500..5000ms` per-case timeouts, apply explicit `-Xmx128m` / `--max-old-space-size=128` for Java/Node alongside `ulimit -t/-u/-f/-n` (avoiding `ulimit -v` aborts on JVM/V8), and sweep orphaned `/tmp/kpr-compiler` directories on `@PostConstruct`.
+- **Trade-Off (Plain English):** Serializing execution (`Semaphore(1)`) on 512 MB containers prevents cgroup `137` OOM kills during `javac`/`g++` spikes and scales cleanly via `SANDBOX_MAX_CONCURRENCY` when upgraded to 2 GB Standard instances.
+
+## ADR-013: Dual Authentication Topology (`RS256` User JWT + `X-Internal-Api-Key` Service Seam)
+- **Decision:**
+  - Verify Core Auth `RS256` Bearer tokens locally via `JWT_PUBLIC_KEY` (with optional `JWKS_URI` fallback, never holding `JWT_PRIVATE_KEY`):
+    - `STUDENT` accesses published problems matching `(department == ALL || department == jwt.department) && (targetPassingYear == null || targetPassingYear == jwt.passingYear)` and owns their submissions.
+    - `STAFF` (`DEPARTMENT_COORDINATOR` / `DEPARTMENT_OFFICE` scoped to their `department`; `PLACEMENT_OFFICER`, `TECHNICAL_TRAINER`, `DIRECTOR_OF_PLACEMENT` scoped across departments) & `ADMIN` author problems, manage hidden test cases, and inspect submissions.
+  - Expose `/api/v1/compiler/internal/execute` exclusively behind `X-Internal-Api-Key` verified via constant-time `MessageDigest.isEqual` (fail-closed `503` when `INTERNAL_API_KEY` is blank) for future server-to-server `aptitude-service` coding rounds (`ADR-006`). User-facing endpoints never accept `X-Internal-Api-Key`.
+- **Trade-Off (Plain English):** Local `JWT_PUBLIC_KEY` verification avoids `kpr-pip-backend` cold-start failures while enforcing department/cohort RBAC directly in `compiler-service`, and keeping internal execution separated prevents browser callers from bypassing problem/submission authorization.
+
+## ADR-014: Frontend `/compiler` Module, Multi-Service Routing & Next.js 16 Compatibility
+- **Decision:**
+  - Add `getCompilerApiBaseUrl()` (`NEXT_PUBLIC_COMPILER_API_URL`, fallback `http://localhost:8083`) and register its origin in `frontend/lib/apiClient.ts` (`shouldAttachBearerToken`), sharing the in-memory `accessToken` and single-flight `401` refresh mutex.
+  - Build `frontend/modules/compiler/` and App Router routes `/compiler`, `/compiler/[problemId]`, and `/compiler/manage` wrapped in `<Suspense>` for Next.js `16.4.6` (`cacheComponents: true`), protected by existing `/compiler/:path*` matchers in `frontend/proxy.ts`.
+  - Use a brand-neutral, keyboard-accessible enhanced `<textarea>` code editor (optional `Tab` indent toggle + `Esc` focus release), separate stateless **"Run (Sample / Custom Input)"** from persisted **"Submit Solution"**, and wire links in `DashboardShell.tsx`.
+- **Trade-Off (Plain English):** An accessible `<textarea>` editor avoids ~2+ MB Monaco/Turbopack bundle overhead on Sprint 3 while keeping WCAG keyboard navigation and Next 16 `cacheComponents` fast.

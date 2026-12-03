@@ -259,3 +259,33 @@ curl -fsS "$APTITUDE_URL/actuator/health"
 # Unauthenticated call must return 401 RFC 7807 ProblemDetail:
 curl -s -o /dev/null -w "%{http_code}\n" "$APTITUDE_URL/api/v1/aptitude/tests"
 ```
+
+---
+
+## 8. Sprint 3 — Compiler & Sandbox Service (`kpr-pip-compiler-service`)
+
+### Render Environment Matrix (`services/compiler-service` -> Port `8083`)
+| Variable | Source | Purpose |
+| --- | --- | --- |
+| `DB_URL` | Render Dashboard (`sync: false`) | External/Internal JDBC URL (`jdbc:postgresql://<host>:5432/kpr_pip_compiler?sslmode=require`) |
+| `DB_USERNAME` / `DB_PASSWORD` | `render.yaml` (`fromDatabase: kpr-pip-compiler-db`) | PostgreSQL credentials |
+| `DB_POOL_MAX` | `render.yaml` | `5` (Render Hikari safety cap) |
+| `JPA_DDL_AUTO` / `FLYWAY_ENABLED` | `render.yaml` | `validate` / `true` |
+| `JWT_ISSUER` | `render.yaml` | `kpr-pip-auth` |
+| `JWT_PUBLIC_KEY` / `JWKS_URI` | Render Dashboard (`sync: false`) | Public key or JWKS discovery URL (**never** set `JWT_PRIVATE_KEY`) |
+| `CORS_ALLOWED_ORIGINS` | Render Dashboard (`sync: false`) | Exact Vercel origin (`https://<your-vercel-domain>.vercel.app`) |
+| `INTERNAL_API_KEY` | Render Dashboard (`sync: false`) | High-entropy secret for `POST /api/v1/compiler/internal/execute` (blank disables internal endpoint with `503`) |
+| `SANDBOX_MAX_CONCURRENCY` | `render.yaml` | `1` (Render 512 MB safe semaphore limit) |
+
+### Vercel (`frontend/`) Addition
+- Set `NEXT_PUBLIC_COMPILER_API_URL=https://kpr-pip-compiler-service.onrender.com` alongside `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_APTITUDE_API_URL`, and `BACKEND_API_URL`.
+
+### Post-Deploy Smoke Tests (Compiler Service)
+```bash
+COMPILER_URL="https://kpr-pip-compiler-service.onrender.com"
+curl -fsS "$COMPILER_URL/actuator/health"
+# Unauthenticated problem catalog call must return HTTP 401 RFC 7807 ProblemDetail:
+curl -s -o /dev/null -w "%{http_code}\n" "$COMPILER_URL/api/v1/compiler/problems"
+# Missing internal secret must return HTTP 401 (or 503 if INTERNAL_API_KEY is unset):
+curl -s -o /dev/null -w "%{http_code}\n" -X POST "$COMPILER_URL/api/v1/compiler/internal/execute"
+```

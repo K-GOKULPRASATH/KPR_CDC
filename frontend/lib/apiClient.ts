@@ -6,6 +6,7 @@ import {
 
 const DEFAULT_API_URL = "http://localhost:8081";
 const DEFAULT_APTITUDE_API_URL = "http://localhost:8082";
+const DEFAULT_COMPILER_API_URL = "http://localhost:8083";
 
 let accessToken: string | null = null;
 let refreshPromise: Promise<SessionAuthResponse> | null = null;
@@ -56,6 +57,15 @@ function getApiBaseUrl(): string {
 export function getAptitudeApiBaseUrl(): string {
   const raw =
     process.env.NEXT_PUBLIC_APTITUDE_API_URL || DEFAULT_APTITUDE_API_URL;
+  return raw.replace(/\/+$/, "");
+}
+
+/**
+ * Resolves the Compiler & Sandbox microservice base URL (`NEXT_PUBLIC_COMPILER_API_URL`).
+ */
+export function getCompilerApiBaseUrl(): string {
+  const raw =
+    process.env.NEXT_PUBLIC_COMPILER_API_URL || DEFAULT_COMPILER_API_URL;
   return raw.replace(/\/+$/, "");
 }
 
@@ -289,9 +299,14 @@ function shouldAttachBearerToken(resolvedUrl: string): boolean {
       getAptitudeApiBaseUrl(),
       fallbackOrigin
     ).origin;
+    const compilerOrigin = new URL(
+      getCompilerApiBaseUrl(),
+      fallbackOrigin
+    ).origin;
     if (
       targetUrl.origin === apiOrigin ||
-      targetUrl.origin === aptitudeOrigin
+      targetUrl.origin === aptitudeOrigin ||
+      targetUrl.origin === compilerOrigin
     ) {
       return true;
     }

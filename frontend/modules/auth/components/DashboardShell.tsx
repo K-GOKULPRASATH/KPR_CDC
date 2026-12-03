@@ -39,7 +39,8 @@ const ROLE_SECTIONS: Record<Role, readonly DashboardSectionItem[]> = {
       title: "Coding Practice Compiler",
       summary:
         "Solve curated data structures and algorithmic challenges with automated test execution.",
-      status: "Sprint 3 Integration",
+      status: "Open Coding Lab",
+      href: "/compiler",
     },
     {
       title: "Placement Readiness",
@@ -62,6 +63,13 @@ const ROLE_SECTIONS: Record<Role, readonly DashboardSectionItem[]> = {
         "Create aptitude question banks, configure timed rounds, and review proctoring reports.",
       status: "Open Aptitude Console",
       href: "/aptitude/manage",
+    },
+    {
+      title: "Coding Problem Authoring",
+      summary:
+        "Author coding problems, sample and hidden test suites, and inspect sandboxed submissions.",
+      status: "Open Compiler Console",
+      href: "/compiler/manage",
     },
     {
       title: "Student Reports",
