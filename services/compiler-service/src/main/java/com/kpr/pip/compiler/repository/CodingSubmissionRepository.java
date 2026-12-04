@@ -3,6 +3,7 @@ package com.kpr.pip.compiler.repository;
 import com.kpr.pip.compiler.entity.CodingSubmission;
 import com.kpr.pip.compiler.entity.ProgrammingLanguage;
 import com.kpr.pip.compiler.entity.SubmissionVerdict;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -57,4 +58,11 @@ public interface CodingSubmissionRepository extends JpaRepository<CodingSubmissi
         @Param("passingYear") Integer passingYear,
         Pageable pageable
     );
+
+    @EntityGraph(attributePaths = "problem")
+    Page<CodingSubmission> findBySubmittedAtGreaterThanEqual(Instant submittedSince, Pageable pageable);
+
+    @EntityGraph(attributePaths = "problem")
+    @Query("SELECT s FROM CodingSubmission s")
+    Page<CodingSubmission> findAllWithProblem(Pageable pageable);
 }

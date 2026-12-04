@@ -4,6 +4,7 @@ export const PROTECTED_PREFIXES = [
   "/dashboard",
   "/aptitude",
   "/compiler",
+  "/analytics",
 ] as const;
 
 export const AUTH_GUEST_ROUTES = ["/login", "/register"] as const;

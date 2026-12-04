@@ -46,7 +46,8 @@ const ROLE_SECTIONS: Record<Role, readonly DashboardSectionItem[]> = {
       title: "Placement Readiness",
       summary:
         "Track completion milestones, mock interview scores, and eligibility benchmarks.",
-      status: "Sprint 4 Analytics",
+      status: "Open Readiness Hub",
+      href: "/analytics",
     },
   ],
   STAFF: [
@@ -75,7 +76,8 @@ const ROLE_SECTIONS: Record<Role, readonly DashboardSectionItem[]> = {
       title: "Student Reports",
       summary:
         "Review department-level test performance, coding submissions, and readiness trends.",
-      status: "Sprint 4 Analytics",
+      status: "Open Analytics Console",
+      href: "/analytics",
     },
   ],
   ADMIN: [
@@ -96,6 +98,13 @@ const ROLE_SECTIONS: Record<Role, readonly DashboardSectionItem[]> = {
       summary:
         "Monitor Core Auth, Aptitude Engine, and AISDOP Compiler availability and latency.",
       status: "Actuator Connected",
+    },
+    {
+      title: "Placement Analytics",
+      summary:
+        "Govern institutional readiness weights, cross-service syncs, cohorts, and drive exports.",
+      status: "Open Analytics Console",
+      href: "/analytics",
     },
   ],
 };

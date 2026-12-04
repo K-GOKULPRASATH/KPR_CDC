@@ -3,6 +3,7 @@ package com.kpr.pip.aptitude.repository;
 import com.kpr.pip.aptitude.entity.AttemptStatus;
 import com.kpr.pip.aptitude.entity.TestAttempt;
 import jakarta.persistence.LockModeType;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -34,4 +35,11 @@ public interface TestAttemptRepository extends JpaRepository<TestAttempt, UUID> 
     @EntityGraph(attributePaths = "test")
     @Query("SELECT a FROM TestAttempt a WHERE a.id = :attemptId")
     Optional<TestAttempt> findByIdWithTest(@Param("attemptId") UUID attemptId);
+
+    @EntityGraph(attributePaths = "test")
+    Page<TestAttempt> findByUpdatedAtGreaterThanEqual(Instant updatedSince, Pageable pageable);
+
+    @EntityGraph(attributePaths = "test")
+    @Query("SELECT a FROM TestAttempt a")
+    Page<TestAttempt> findAllWithTest(Pageable pageable);
 }

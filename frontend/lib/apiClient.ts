@@ -7,6 +7,7 @@ import {
 const DEFAULT_API_URL = "http://localhost:8081";
 const DEFAULT_APTITUDE_API_URL = "http://localhost:8082";
 const DEFAULT_COMPILER_API_URL = "http://localhost:8083";
+const DEFAULT_ANALYTICS_API_URL = "http://localhost:8084";
 
 let accessToken: string | null = null;
 let refreshPromise: Promise<SessionAuthResponse> | null = null;
@@ -66,6 +67,15 @@ export function getAptitudeApiBaseUrl(): string {
 export function getCompilerApiBaseUrl(): string {
   const raw =
     process.env.NEXT_PUBLIC_COMPILER_API_URL || DEFAULT_COMPILER_API_URL;
+  return raw.replace(/\/+$/, "");
+}
+
+/**
+ * Resolves the Analytics & Placement Workflows microservice base URL (`NEXT_PUBLIC_ANALYTICS_API_URL`).
+ */
+export function getAnalyticsApiBaseUrl(): string {
+  const raw =
+    process.env.NEXT_PUBLIC_ANALYTICS_API_URL || DEFAULT_ANALYTICS_API_URL;
   return raw.replace(/\/+$/, "");
 }
 
@@ -303,10 +313,15 @@ function shouldAttachBearerToken(resolvedUrl: string): boolean {
       getCompilerApiBaseUrl(),
       fallbackOrigin
     ).origin;
+    const analyticsOrigin = new URL(
+      getAnalyticsApiBaseUrl(),
+      fallbackOrigin
+    ).origin;
     if (
       targetUrl.origin === apiOrigin ||
       targetUrl.origin === aptitudeOrigin ||
-      targetUrl.origin === compilerOrigin
+      targetUrl.origin === compilerOrigin ||
+      targetUrl.origin === analyticsOrigin
     ) {
       return true;
     }
@@ -447,5 +462,61 @@ export const apiClient = {
     options?: Omit<ApiRequestOptions, "method" | "body">
   ): Promise<T> {
     return apiClient.request<T>(path, { ...options, method: "DELETE" });
+  },
+
+  async downloadBlob(
+    path: string,
+    options: Omit<ApiRequestOptions, "method" | "body"> = {}
+  ): Promise<{ blob: Blob; filename: string | null }> {
+    const url = resolveTargetUrl(path, options.baseUrl);
+    const canAttachAuth = shouldAttachBearerToken(url);
+    const sentToken = canAttachAuth ? getAccessToken() : null;
+    const requestOptions: ApiRequestOptions = {
+      ...options,
+      method: "GET",
+      headers: {
+        Accept: "text/csv, application/problem+json",
+        ...(options.headers ?? {}),
+      },
+    };
+
+    let response = await executeFetch(url, requestOptions, sentToken);
+
+    if (response.status === 401 && canAttachAuth && !options.skipAuthRetry) {
+      const latestToken = getAccessToken();
+      let retryToken: string | null = null;
+
+      if (latestToken && latestToken !== sentToken) {
+        retryToken = latestToken;
+      } else {
+        try {
+          const refreshed = await refreshSessionSingleFlight();
+          retryToken = refreshed.accessToken;
+        } catch (error) {
+          if (
+            error instanceof ApiError &&
+            (error.status === 401 || error.status === 403)
+          ) {
+            unauthorizedHandler?.();
+            throw await parseApiError(response);
+          }
+          throw error;
+        }
+      }
+
+      response = await executeFetch(url, requestOptions, retryToken);
+    }
+
+    if (!response.ok) {
+      throw await parseApiError(response);
+    }
+
+    const disposition = response.headers.get("Content-Disposition") ?? "";
+    const match = /filename="?([^";]+)"?/i.exec(disposition);
+    const blob = await response.blob();
+    return {
+      blob,
+      filename: match ? match[1] : null,
+    };
   },
 };

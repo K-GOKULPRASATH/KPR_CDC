@@ -39,6 +39,7 @@ export const config = {
     "/dashboard/:path*",
     "/aptitude/:path*",
     "/compiler/:path*",
+    "/analytics/:path*",
     "/login",
     "/register",
   ],

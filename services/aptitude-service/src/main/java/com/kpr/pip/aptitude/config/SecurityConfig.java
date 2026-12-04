@@ -1,5 +1,6 @@
 package com.kpr.pip.aptitude.config;
 
+import com.kpr.pip.aptitude.security.InternalApiKeyFilter;
 import com.kpr.pip.aptitude.security.JwtAuthenticationFilter;
 import com.kpr.pip.aptitude.security.RestAccessDeniedHandler;
 import com.kpr.pip.aptitude.security.RestAuthenticationEntryPoint;
@@ -27,15 +28,18 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 @EnableMethodSecurity
 public class SecurityConfig {
 
+    private final InternalApiKeyFilter internalApiKeyFilter;
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
     private final RestAuthenticationEntryPoint restAuthenticationEntryPoint;
     private final RestAccessDeniedHandler restAccessDeniedHandler;
 
     public SecurityConfig(
+        InternalApiKeyFilter internalApiKeyFilter,
         JwtAuthenticationFilter jwtAuthenticationFilter,
         RestAuthenticationEntryPoint restAuthenticationEntryPoint,
         RestAccessDeniedHandler restAccessDeniedHandler
     ) {
+        this.internalApiKeyFilter = internalApiKeyFilter;
         this.jwtAuthenticationFilter = jwtAuthenticationFilter;
         this.restAuthenticationEntryPoint = restAuthenticationEntryPoint;
         this.restAccessDeniedHandler = restAccessDeniedHandler;
@@ -72,6 +76,15 @@ public class SecurityConfig {
     }
 
     @Bean
+    public FilterRegistrationBean<InternalApiKeyFilter> internalApiKeyFilterRegistration(
+        InternalApiKeyFilter filter
+    ) {
+        FilterRegistrationBean<InternalApiKeyFilter> registration = new FilterRegistrationBean<>(filter);
+        registration.setEnabled(false);
+        return registration;
+    }
+
+    @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         return http
             .csrf(AbstractHttpConfigurer::disable)
@@ -84,10 +97,12 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers(HttpMethod.GET, "/actuator/health", "/actuator/health/**").permitAll()
                 .requestMatchers("/error").permitAll()
+                .requestMatchers("/api/v1/aptitude/internal/**").hasRole("INTERNAL")
                 .requestMatchers("/api/v1/aptitude/admin/**").hasAnyRole("STAFF", "ADMIN")
                 .requestMatchers("/api/v1/aptitude/**").authenticated()
                 .anyRequest().authenticated()
             )
+            .addFilterBefore(internalApiKeyFilter, UsernamePasswordAuthenticationFilter.class)
             .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
             .build();
     }

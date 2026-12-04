@@ -1,0 +1,108 @@
+name: Sprint 4 CI Verification
+
+on:
+  push:
+    branches:
+      - master
+      - main
+      - "sprint-*"
+  pull_request:
+    branches:
+      - master
+      - main
+
+jobs:
+  auth-backend-test:
+    name: Core Auth Backend Test (Java 21 + Maven)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - run: |
+          chmod +x mvnw
+          ./mvnw -B test
+
+  aptitude-service-test:
+    name: Aptitude Service Test (Java 21 + Maven)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/aptitude-service
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - run: |
+          chmod +x mvnw
+          ./mvnw -B test
+
+  compiler-service-test:
+    name: Compiler Service Test (Java 21 + Maven)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/compiler-service
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - name: Install C++, Python3, and Node.js sandbox runtimes
+        run: sudo apt-get update && sudo apt-get install -y g++ python3 nodejs
+      - run: |
+          chmod +x mvnw
+          ./mvnw -B test
+
+  analytics-service-test:
+    name: Analytics Service Test (Java 21 + Maven)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/analytics-service
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - run: |
+          chmod +x mvnw
+          ./mvnw -B test
+
+  frontend-verify:
+    name: Frontend Verify (TypeScript + ESLint + Next Build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npx next typegen
+      - run: npx tsc --noEmit
+      - run: npm run lint
+      - env:
+          NEXT_PUBLIC_API_URL: https://kpr-pip-backend.example.invalid
+          NEXT_PUBLIC_APTITUDE_API_URL: https://kpr-pip-aptitude-service.example.invalid
+          NEXT_PUBLIC_COMPILER_API_URL: https://kpr-pip-compiler-service.example.invalid
+          NEXT_PUBLIC_ANALYTICS_API_URL: https://kpr-pip-analytics-service.example.invalid
+          BACKEND_API_URL: https://kpr-pip-backend.example.invalid
+        run: npm run build

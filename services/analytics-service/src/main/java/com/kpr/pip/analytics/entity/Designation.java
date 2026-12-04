@@ -1,0 +1,12 @@
+package com.kpr.pip.analytics.entity;
+
+public enum Designation {
+    REGULAR_STUDENT,
+    LATERAL_STUDENT,
+    DEPARTMENT_COORDINATOR,
+    PLACEMENT_OFFICER,
+    TECHNICAL_TRAINER,
+    DEPARTMENT_OFFICE,
+    DIRECTOR_OF_PLACEMENT,
+    PLATFORM_ADMIN
+}

@@ -289,3 +289,33 @@ curl -s -o /dev/null -w "%{http_code}\n" "$COMPILER_URL/api/v1/compiler/problems
 # Missing internal secret must return HTTP 401 (or 503 if INTERNAL_API_KEY is unset):
 curl -s -o /dev/null -w "%{http_code}\n" -X POST "$COMPILER_URL/api/v1/compiler/internal/execute"
 ```
+
+---
+
+## 9. Sprint 4 — Analytics & Placement Workflows (`kpr-pip-analytics-service`)
+
+### Render Environment Matrix (`services/analytics-service` -> Port `8084`)
+| Variable | Source | Purpose |
+| --- | --- | --- |
+| `DB_URL` | Render Dashboard (`sync: false`) | Internal/External JDBC URL (`jdbc:postgresql://<host>:5432/kpr_pip_analytics?sslmode=require`) |
+| `DB_USERNAME` / `DB_PASSWORD` | `render.yaml` (`fromDatabase: kpr-pip-analytics-db`) | PostgreSQL credentials |
+| `DB_POOL_MAX` | `render.yaml` | `5` (Render Hikari safety cap) |
+| `JPA_DDL_AUTO` / `FLYWAY_ENABLED` | `render.yaml` | `validate` / `true` |
+| `JWT_ISSUER` | `render.yaml` | `kpr-pip-auth` |
+| `JWT_PUBLIC_KEY` / `JWKS_URI` | Render Dashboard (`sync: false`) | Public key or JWKS discovery URL (**never** set `JWT_PRIVATE_KEY`) |
+| `CORS_ALLOWED_ORIGINS` | Render Dashboard (`sync: false`) | Exact Vercel origin (`https://<your-vercel-domain>.vercel.app`) |
+| `INTERNAL_API_KEY` | Render Dashboard (`sync: false`) | Shared high-entropy secret matching `kpr-pip-backend`, `kpr-pip-aptitude-service`, and `kpr-pip-compiler-service` |
+| `AUTH_SERVICE_URL` / `APTITUDE_SERVICE_URL` / `COMPILER_SERVICE_URL` | Render Dashboard (`sync: false`) | Upstream base URLs for incremental pull syncs |
+| `ANALYTICS_SYNC_COOLDOWN_SECONDS` | `render.yaml` | `60` (single-flight sync cooldown) |
+| `ANALYTICS_MAX_EXPORT_ROWS` | `render.yaml` | `10000` (streaming CSV cap) |
+
+### Vercel (`frontend/`) Addition
+- Set `NEXT_PUBLIC_ANALYTICS_API_URL=https://kpr-pip-analytics-service.onrender.com` alongside `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_APTITUDE_API_URL`, `NEXT_PUBLIC_COMPILER_API_URL`, and `BACKEND_API_URL`.
+
+### Post-Deploy Smoke Tests (Analytics Service)
+```bash
+ANALYTICS_URL="https://kpr-pip-analytics-service.onrender.com"
+curl -fsS "$ANALYTICS_URL/actuator/health"
+# Unauthenticated overview call must return HTTP 401 RFC 7807 ProblemDetail:
+curl -s -o /dev/null -w "%{http_code}\n" "$ANALYTICS_URL/api/v1/analytics/overview"
+```

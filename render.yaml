@@ -24,6 +24,12 @@ databases:
     plan: free
     region: singapore
 
+  - name: kpr-pip-analytics-db
+    databaseName: kpr_pip_analytics
+    user: kpr_pip_analytics_user
+    plan: free
+    region: singapore
+
 services:
   - type: web
     name: kpr-pip-backend
@@ -92,6 +98,8 @@ services:
       # Comma-separated frontend origin(s), e.g. https://kpr-pip.vercel.app
       - key: CORS_ALLOWED_ORIGINS
         sync: false
+      - key: INTERNAL_API_KEY
+        sync: false
 
   - type: web
     name: kpr-pip-aptitude-service
@@ -129,6 +137,8 @@ services:
       - key: JWKS_URI
         sync: false
       - key: CORS_ALLOWED_ORIGINS
+        sync: false
+      - key: INTERNAL_API_KEY
         sync: false
 
   - type: web
@@ -169,6 +179,8 @@ services:
         sync: false
       - key: INTERNAL_API_KEY
         sync: false
+      - key: INTERNAL_API_KEY
+        sync: false
       - key: SANDBOX_ROOT
         value: /tmp/kpr-compiler-workspaces
       - key: SANDBOX_MAX_CONCURRENCY
@@ -197,3 +209,58 @@ services:
         value: 32
       - key: SANDBOX_MAX_FILE_MB
         value: 16
+
+  - type: web
+    name: kpr-pip-analytics-service
+    runtime: docker
+    rootDir: services/analytics-service
+    dockerfilePath: ./Dockerfile
+    plan: free
+    region: singapore
+    healthCheckPath: /actuator/health
+    autoDeploy: true
+    envVars:
+      - key: PORT
+        value: 8084
+      - key: DB_URL
+        sync: false
+      - key: DB_USERNAME
+        fromDatabase:
+          name: kpr-pip-analytics-db
+          property: user
+      - key: DB_PASSWORD
+        fromDatabase:
+          name: kpr-pip-analytics-db
+          property: password
+      - key: DB_POOL_MAX
+        value: 5
+      - key: JPA_DDL_AUTO
+        value: validate
+      - key: FLYWAY_ENABLED
+        value: true
+      - key: JWT_ISSUER
+        value: kpr-pip-auth
+      - key: JWT_PUBLIC_KEY
+        sync: false
+      - key: JWKS_URI
+        sync: false
+      - key: CORS_ALLOWED_ORIGINS
+        sync: false
+      - key: INTERNAL_API_KEY
+        sync: false
+      - key: AUTH_SERVICE_URL
+        sync: false
+      - key: APTITUDE_SERVICE_URL
+        sync: false
+      - key: COMPILER_SERVICE_URL
+        sync: false
+      - key: ANALYTICS_SYNC_COOLDOWN_SECONDS
+        value: 60
+      - key: ANALYTICS_STALE_AFTER_MINUTES
+        value: 30
+      - key: ANALYTICS_SYNC_PAGE_SIZE
+        value: 200
+      - key: ANALYTICS_SCHEDULED_SYNC_ENABLED
+        value: false
+      - key: ANALYTICS_MAX_EXPORT_ROWS
+        value: 10000
