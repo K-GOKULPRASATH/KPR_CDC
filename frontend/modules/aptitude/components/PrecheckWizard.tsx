@@ -126,12 +126,12 @@ export function PrecheckWizard({
   }
 
   return (
-    <div className="mx-auto max-w-2xl rounded-xl border border-slate-200 bg-white p-6 shadow-xs">
-      <div className="border-b border-slate-100 pb-4">
-        <h1 className="text-lg font-semibold text-slate-900">
+    <div className="mx-auto max-w-2xl rounded-xl border border-brand-navy-20 border-t-4 border-t-brand-navy bg-brand-white p-6 shadow-xs">
+      <div className="border-b border-brand-navy-10 pb-4">
+        <h1 className="font-display text-xl font-bold tracking-[-0.01em] text-brand-navy">
           {testDetail.title}
         </h1>
-        <p className="mt-1 text-sm text-slate-600">
+        <p className="mt-1 text-sm text-brand-slate">
           {testDetail.durationMinutes} minutes · {testDetail.questionCount}{" "}
           questions · Max Strikes: {testDetail.maxStrikes}
         </p>
@@ -140,7 +140,7 @@ export function PrecheckWizard({
       {errorMessage && (
         <div
           role="alert"
-          className="mt-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800"
+          className="mt-4 rounded-md border border-brand-maroon/40 bg-brand-maroon-15 px-3 py-2 text-sm font-medium text-brand-navy"
         >
           {errorMessage}
         </div>
@@ -148,7 +148,7 @@ export function PrecheckWizard({
 
       {stage === "READY_TO_START" && (
         <div className="mt-5 space-y-4">
-          <p className="text-sm text-slate-600">
+          <p className="text-sm text-brand-slate">
             This assessment does not require webcam proctoring. Ensure a stable
             connection before starting your {testDetail.durationMinutes}-minute
             timer.
@@ -157,7 +157,7 @@ export function PrecheckWizard({
             type="button"
             disabled={isBusy}
             onClick={() => void onStartExam()}
-            className="inline-flex items-center gap-2 rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-60"
+            className="inline-flex items-center gap-2 rounded-md bg-brand-navy px-4 py-2 text-sm font-medium text-brand-white hover:bg-brand-navy-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-deep-teal disabled:opacity-60"
           >
             {isBusy ? <SpinnerIcon /> : null}
             <span>Start Assessment</span>
@@ -167,22 +167,22 @@ export function PrecheckWizard({
 
       {stage === "CONSENT" && (
         <div className="mt-5 space-y-4">
-          <h2 className="text-sm font-semibold text-slate-900">
+          <h2 className="font-display text-base font-bold text-brand-navy">
             Step 1 of 3: AI Proctoring Consent
           </h2>
-          <p className="text-sm leading-relaxed text-slate-600">
+          <p className="text-sm leading-relaxed text-brand-slate">
             During this assessment, your browser analyzes webcam and microphone
             streams locally using an isolated Web Worker. Video frames are never
             uploaded or stored; only violation metadata and strike counts are
             recorded. Reaching {testDetail.maxStrikes} strikes ends your attempt
             automatically.
           </p>
-          <label className="flex items-start gap-2.5 text-sm text-slate-800">
+          <label className="flex items-start gap-2.5 text-sm text-brand-navy">
             <input
               type="checkbox"
               checked={consentAccepted}
               onChange={(e) => setConsentAccepted(e.target.checked)}
-              className="mt-1 rounded border-slate-300"
+              className="mt-1 rounded border-brand-navy-20 accent-brand-deep-teal"
             />
             <span>
               I consent to local browser proctoring monitoring and exam integrity
@@ -193,7 +193,7 @@ export function PrecheckWizard({
             type="button"
             disabled={!consentAccepted}
             onClick={() => setStage("SYSTEM_CHECK")}
-            className="rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
+            className="rounded-md bg-brand-navy px-4 py-2 text-sm font-medium text-brand-white hover:bg-brand-navy-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-deep-teal disabled:cursor-not-allowed disabled:opacity-50"
           >
             Continue to System Check
           </button>
@@ -202,17 +202,17 @@ export function PrecheckWizard({
 
       {stage === "SYSTEM_CHECK" && (
         <div className="mt-5 space-y-4">
-          <h2 className="text-sm font-semibold text-slate-900">
+          <h2 className="font-display text-base font-bold text-brand-navy">
             Step 2 of 3: Hardware &amp; Display Check
           </h2>
-          <p className="text-sm text-slate-600">
+          <p className="text-sm text-brand-slate">
             We will verify your camera, microphone, single-display setup, and
             fullscreen capability.
           </p>
           {systemCheckError && (
             <div
               role="alert"
-              className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800"
+              className="rounded-md border border-brand-maroon/40 bg-brand-maroon-15 px-3 py-2 text-sm font-medium text-brand-navy"
             >
               {systemCheckError}
             </div>
@@ -220,7 +220,7 @@ export function PrecheckWizard({
           <button
             type="button"
             onClick={() => void runSystemChecks()}
-            className="rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800"
+            className="rounded-md bg-brand-navy px-4 py-2 text-sm font-medium text-brand-white hover:bg-brand-navy-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-deep-teal"
           >
             {systemCheckPassed ? "Re-run Check" : "Run System Check"}
           </button>
@@ -229,10 +229,10 @@ export function PrecheckWizard({
 
       {stage === "ROOM_SCAN" && (
         <div className="mt-5 space-y-4">
-          <h2 className="text-sm font-semibold text-slate-900">
+          <h2 className="font-display text-base font-bold text-brand-navy">
             Step 3 of 3: Environment Verification
           </h2>
-          <div className="overflow-hidden rounded-lg border border-slate-200 bg-slate-950">
+          <div className="overflow-hidden rounded-lg border border-brand-navy-20 bg-brand-navy">
             <video
               ref={webcamVideoRef}
               autoPlay
@@ -244,12 +244,12 @@ export function PrecheckWizard({
           {webcamMediaError && (
             <div
               role="alert"
-              className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800"
+              className="rounded-md border border-brand-maroon/40 bg-brand-maroon-15 px-3 py-2 text-sm font-medium text-brand-navy"
             >
               {webcamMediaError}
             </div>
           )}
-          <div className="rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-700">
+          <div className="rounded-md border border-brand-navy-20 bg-brand-mist px-3 py-2 text-xs font-medium text-brand-navy">
             {webcamModelsReady
               ? scanFeedback
               : "Loading local AI vision models in Web Worker..."}
@@ -262,7 +262,7 @@ export function PrecheckWizard({
               type="button"
               disabled={!roomScanPassed || isBusy}
               onClick={() => void onStartExam()}
-              className="inline-flex items-center gap-2 rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex items-center gap-2 rounded-md bg-brand-deep-teal px-4 py-2 text-sm font-medium text-brand-white hover:bg-brand-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-deep-teal disabled:cursor-not-allowed disabled:opacity-50"
             >
               {isBusy ? <SpinnerIcon /> : null}
               <span>Begin Timed Exam</span>

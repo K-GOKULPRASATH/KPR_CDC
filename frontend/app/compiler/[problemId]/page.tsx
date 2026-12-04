@@ -1,5 +1,11 @@
 import { Suspense } from "react";
+import type { Metadata } from "next";
 import { CompilerWorkspaceClient } from "@/modules/compiler/components/CompilerWorkspaceClient";
+
+export const metadata: Metadata = {
+  title: "Coding Workspace",
+  description: "Interactive KPRIET coding problem IDE and sandbox runner.",
+};
 
 interface CompilerProblemPageProps {
   params: Promise<{ problemId: string }>;
@@ -20,7 +26,7 @@ export default function CompilerProblemPage({
   return (
     <Suspense
       fallback={
-        <main className="mx-auto max-w-7xl px-4 py-8 text-sm text-slate-600 sm:px-6">
+        <main className="mx-auto max-w-7xl px-4 py-8 text-sm text-brand-slate sm:px-6">
           Loading problem IDE...
         </main>
       }

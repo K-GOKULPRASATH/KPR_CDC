@@ -40,9 +40,9 @@ USER appuser
 EXPOSE 8081
 
 # Bounded container-aware JVM flags for Render 512 MB Starter/Free memory limits:
-# - 75% heap cap (~384 MB on 512 MB) leaves headroom for Metaspace, thread stacks, and OS buffers.
+# - 50% max heap cap (~256 MB on 512 MB) + 96m Metaspace + SerialGC leaves headroom for thread stacks and OS buffers.
 # - ExitOnOutOfMemoryError lets Render restart a wedged JVM instead of limping in GC thrashing.
-ENV JAVA_TOOL_OPTIONS="-XX:+UseContainerSupport -XX:MaxRAMPercentage=75.0 -XX:+ExitOnOutOfMemoryError"
+ENV JAVA_TOOL_OPTIONS="-XX:+UseContainerSupport -XX:InitialRAMPercentage=20.0 -XX:MaxRAMPercentage=50.0 -XX:MaxMetaspaceSize=96m -XX:+UseSerialGC -XX:+ExitOnOutOfMemoryError"
 
 # Local Docker healthcheck (Render itself uses healthCheckPath: /actuator/health in render.yaml)
 HEALTHCHECK --interval=30s --timeout=5s --start-period=45s --retries=3 \

@@ -1,0 +1,186 @@
+name: Sprint 5 CI Verification
+
+on:
+  push:
+    branches:
+      - master
+      - main
+      - "sprint-*"
+  pull_request:
+    branches:
+      - master
+      - main
+
+jobs:
+  auth-backend-test:
+    name: Core Auth Backend Test & Package (Java 21 + Maven)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - run: |
+          chmod +x mvnw
+          ./mvnw -B test
+          ./mvnw -B package -DskipTests
+
+  aptitude-service-test:
+    name: Aptitude Service Test & Package (Java 21 + Maven)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/aptitude-service
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - run: |
+          chmod +x mvnw
+          ./mvnw -B test
+          ./mvnw -B package -DskipTests
+
+  compiler-service-test:
+    name: Compiler Service Test & Package (Java 21 + Maven)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/compiler-service
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - name: Install C++, Python3, and Node.js sandbox runtimes
+        run: sudo apt-get update && sudo apt-get install -y g++ python3 nodejs
+      - run: |
+          chmod +x mvnw
+          ./mvnw -B test
+          ./mvnw -B package -DskipTests
+
+  analytics-service-test:
+    name: Analytics Service Test & Package (Java 21 + Maven)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: services/analytics-service
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - run: |
+          chmod +x mvnw
+          ./mvnw -B test
+          ./mvnw -B package -DskipTests
+
+  frontend-verify:
+    name: Frontend Verify (TypeScript + ESLint + Next Build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npx next typegen
+      - run: npx tsc --noEmit
+      - run: npm run lint
+      - env:
+          NEXT_PUBLIC_API_URL: https://kpr-pip-backend.example.invalid
+          NEXT_PUBLIC_APTITUDE_API_URL: https://kpr-pip-aptitude-service.example.invalid
+          NEXT_PUBLIC_COMPILER_API_URL: https://kpr-pip-compiler-service.example.invalid
+          NEXT_PUBLIC_ANALYTICS_API_URL: https://kpr-pip-analytics-service.example.invalid
+          BACKEND_API_URL: https://kpr-pip-backend.example.invalid
+        run: npm run build
+
+  load-test-verify:
+    name: Load Test Runner Compile & Multi-Service Load Suites
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - name: Compile standalone JDK LoadTestRunner
+        run: |
+          mkdir -p /tmp/load-test-classes
+          javac -d /tmp/load-test-classes tools/load-test/LoadTestRunner.java
+      - name: Run *Load* verification suites across all 4 services
+        run: |
+          for dir in backend services/aptitude-service services/compiler-service services/analytics-service; do
+            echo "Running *Load* tests in $dir..."
+            (cd "$dir" && chmod +x mvnw && ./mvnw -B -Dtest=*Load* test)
+          done
+
+  docker-and-blueprint-validate:
+    name: Dockerfiles & Render Blueprint Structural Validation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Lint Dockerfiles with Buildx --check
+        run: |
+          docker buildx build --check -f backend/Dockerfile backend
+          docker buildx build --check -f services/aptitude-service/Dockerfile services/aptitude-service
+          docker buildx build --check -f services/compiler-service/Dockerfile services/compiler-service
+          docker buildx build --check -f services/analytics-service/Dockerfile services/analytics-service
+          docker buildx build --check -f frontend/Dockerfile frontend
+      - name: Validate render.yaml YAML syntax and duplicate keys
+        run: |
+          python3 - <<'PY'
+          import sys
+          import yaml
+
+          class UniqueKeyLoader(yaml.SafeLoader):
+              pass
+
+          def construct_mapping(loader, node, deep=False):
+              mapping = {}
+              for key_node, value_node in node.value:
+                  key = loader.construct_object(key_node, deep=deep)
+                  if key in mapping:
+                      raise ValueError(f"Duplicate YAML key detected: {key!r}")
+                  mapping[key] = loader.construct_object(value_node, deep=deep)
+              return mapping
+
+          UniqueKeyLoader.add_constructor(
+              yaml.resolver.BaseResolver.DEFAULT_MAPPING_TAG,
+              construct_mapping,
+          )
+
+          with open("render.yaml", "r", encoding="utf-8") as fh:
+              data = yaml.load(fh, Loader=UniqueKeyLoader)
+
+          for svc in data.get("services", []):
+              seen = set()
+              for env_item in svc.get("envVars", []):
+                  k = env_item.get("key")
+                  if k in seen:
+                      raise ValueError(f"Duplicate envVar key {k!r} in service {svc.get('name')!r}")
+                  seen.add(k)
+
+          with open(".github/workflows/sprint-5-ci.yml", "r", encoding="utf-8") as fh:
+              yaml.load(fh, Loader=UniqueKeyLoader)
+
+          print("render.yaml and sprint-5-ci.yml passed YAML and duplicate-key validation.")
+          PY

@@ -1,8 +1,12 @@
 package com.kpr.pip.compiler.security;
 
+import com.kpr.pip.compiler.ratelimit.RateLimitFilter;
+import com.kpr.pip.compiler.ratelimit.RateLimitProperties;
 import java.util.Arrays;
 import java.util.List;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -23,10 +27,12 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 @Configuration
 @EnableWebSecurity
 @EnableMethodSecurity
+@EnableConfigurationProperties(RateLimitProperties.class)
 public class SecurityConfig {
 
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
     private final InternalApiKeyFilter internalApiKeyFilter;
+    private final RateLimitFilter rateLimitFilter;
     private final RestAuthenticationEntryPoint authenticationEntryPoint;
     private final RestAccessDeniedHandler accessDeniedHandler;
     private final List<String> allowedOrigins;
@@ -34,18 +40,47 @@ public class SecurityConfig {
     public SecurityConfig(
         JwtAuthenticationFilter jwtAuthenticationFilter,
         InternalApiKeyFilter internalApiKeyFilter,
+        RateLimitFilter rateLimitFilter,
         RestAuthenticationEntryPoint authenticationEntryPoint,
         RestAccessDeniedHandler accessDeniedHandler,
         @Value("${app.cors.allowed-origins:http://localhost:3000}") String allowedOriginsCsv
     ) {
         this.jwtAuthenticationFilter = jwtAuthenticationFilter;
         this.internalApiKeyFilter = internalApiKeyFilter;
+        this.rateLimitFilter = rateLimitFilter;
         this.authenticationEntryPoint = authenticationEntryPoint;
         this.accessDeniedHandler = accessDeniedHandler;
         this.allowedOrigins = Arrays.stream(allowedOriginsCsv.split(","))
             .map(String::trim)
             .filter(s -> !s.isEmpty())
             .toList();
+    }
+
+    @Bean
+    public FilterRegistrationBean<JwtAuthenticationFilter> jwtAuthenticationFilterRegistration(
+        JwtAuthenticationFilter filter
+    ) {
+        FilterRegistrationBean<JwtAuthenticationFilter> registration = new FilterRegistrationBean<>(filter);
+        registration.setEnabled(false);
+        return registration;
+    }
+
+    @Bean
+    public FilterRegistrationBean<InternalApiKeyFilter> internalApiKeyFilterRegistration(
+        InternalApiKeyFilter filter
+    ) {
+        FilterRegistrationBean<InternalApiKeyFilter> registration = new FilterRegistrationBean<>(filter);
+        registration.setEnabled(false);
+        return registration;
+    }
+
+    @Bean
+    public FilterRegistrationBean<RateLimitFilter> rateLimitFilterRegistration(
+        RateLimitFilter filter
+    ) {
+        FilterRegistrationBean<RateLimitFilter> registration = new FilterRegistrationBean<>(filter);
+        registration.setEnabled(false);
+        return registration;
     }
 
     @Bean
@@ -69,6 +104,7 @@ public class SecurityConfig {
             )
             .addFilterBefore(internalApiKeyFilter, UsernamePasswordAuthenticationFilter.class)
             .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
+            .addFilterAfter(rateLimitFilter, UsernamePasswordAuthenticationFilter.class)
             .build();
     }
 
@@ -83,7 +119,12 @@ public class SecurityConfig {
             "Accept",
             InternalApiKeyFilter.INTERNAL_API_KEY_HEADER
         ));
-        config.setExposedHeaders(List.of("Retry-After"));
+        config.setExposedHeaders(List.of(
+            "X-RateLimit-Limit",
+            "X-RateLimit-Remaining",
+            "X-RateLimit-Reset",
+            "Retry-After"
+        ));
         config.setAllowCredentials(false);
         config.setMaxAge(3600L);
 

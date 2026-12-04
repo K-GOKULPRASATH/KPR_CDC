@@ -127,17 +127,17 @@ export function AdminAccessPanel({ currentUserId }: AdminAccessPanelProps) {
   return (
     <section
       aria-labelledby="admin-access-heading"
-      className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs"
+      className="rounded-xl border border-brand-navy-20 bg-brand-white p-6 shadow-xs"
     >
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
         <div>
           <h2
             id="admin-access-heading"
-            className="text-base font-semibold text-slate-900"
+            className="font-display text-lg font-bold text-brand-navy"
           >
             Access Governance (Grant / Revoke Login)
           </h2>
-          <p className="mt-1 text-sm text-slate-600">
+          <p className="mt-1 text-sm text-brand-slate">
             Manage @kpriet.ac.in accounts. Revoking access immediately blocks
             login and invalidates active refresh sessions.
           </p>
@@ -146,7 +146,7 @@ export function AdminAccessPanel({ currentUserId }: AdminAccessPanelProps) {
           type="button"
           onClick={handleRefresh}
           disabled={isLoading}
-          className="inline-flex items-center gap-2 self-start rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-60"
+          className="inline-flex items-center gap-2 self-start rounded-md border border-brand-navy-20 bg-brand-white px-3 py-1.5 text-sm font-medium text-brand-navy hover:bg-brand-mist focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-deep-teal disabled:opacity-60"
         >
           {isLoading ? <SpinnerIcon /> : null}
           <span>Refresh list</span>
@@ -156,7 +156,7 @@ export function AdminAccessPanel({ currentUserId }: AdminAccessPanelProps) {
       {errorMessage && (
         <div
           role="alert"
-          className="mt-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800"
+          className="mt-4 rounded-md border border-brand-maroon/40 bg-brand-maroon-15 px-3 py-2 text-sm font-medium text-brand-navy"
         >
           {errorMessage}
         </div>
@@ -165,7 +165,7 @@ export function AdminAccessPanel({ currentUserId }: AdminAccessPanelProps) {
       {noticeMessage && (
         <div
           role="status"
-          className="mt-4 rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-900"
+          className="mt-4 rounded-md border border-brand-mint bg-brand-mint-30 px-3 py-2 text-sm font-medium text-brand-navy"
         >
           {noticeMessage}
         </div>
@@ -178,13 +178,13 @@ export function AdminAccessPanel({ currentUserId }: AdminAccessPanelProps) {
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Search by email, name, or department..."
           aria-label="Search accounts"
-          className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-500 focus:outline-none focus:ring-2 focus:ring-slate-500/20"
+          className="rounded-md border border-brand-navy-20 bg-brand-white px-3 py-2 text-sm text-brand-navy placeholder:text-brand-slate focus:border-brand-deep-teal focus:outline-none focus:ring-2 focus:ring-brand-deep-teal/20"
         />
         <select
           value={roleFilter}
           onChange={(e) => setRoleFilter(e.target.value as Role | "ALL")}
           aria-label="Filter by role"
-          className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-slate-500 focus:outline-none focus:ring-2 focus:ring-slate-500/20"
+          className="rounded-md border border-brand-navy-20 bg-brand-white px-3 py-2 text-sm text-brand-navy focus:border-brand-deep-teal focus:outline-none focus:ring-2 focus:ring-brand-deep-teal/20"
         >
           <option value="ALL">All roles</option>
           <option value="STUDENT">Student</option>
@@ -197,7 +197,7 @@ export function AdminAccessPanel({ currentUserId }: AdminAccessPanelProps) {
             setStatusFilter(e.target.value as "ALL" | "ACTIVE" | "REVOKED")
           }
           aria-label="Filter by access status"
-          className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-slate-500 focus:outline-none focus:ring-2 focus:ring-slate-500/20"
+          className="rounded-md border border-brand-navy-20 bg-brand-white px-3 py-2 text-sm text-brand-navy focus:border-brand-deep-teal focus:outline-none focus:ring-2 focus:ring-brand-deep-teal/20"
         >
           <option value="ALL">All statuses</option>
           <option value="ACTIVE">Access Granted</option>
@@ -207,25 +207,25 @@ export function AdminAccessPanel({ currentUserId }: AdminAccessPanelProps) {
 
       <div className="mt-4 overflow-x-auto">
         {isLoading ? (
-          <div className="flex items-center gap-2 py-6 text-sm text-slate-600">
+          <div className="flex items-center gap-2 py-6 text-sm text-brand-slate">
             <SpinnerIcon />
             <span>Loading accounts...</span>
           </div>
         ) : filteredUsers.length === 0 ? (
-          <p className="py-6 text-sm text-slate-500">
+          <p className="py-6 text-sm text-brand-slate">
             No matching institutional accounts found.
           </p>
         ) : (
-          <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
+          <table className="min-w-full divide-y divide-brand-navy-20 text-left text-sm">
             <thead>
-              <tr className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+              <tr className="text-[11px] font-bold uppercase tracking-[0.15em] text-brand-slate">
                 <th className="py-2.5 pr-4">User</th>
                 <th className="py-2.5 pr-4">Designation &amp; Scope</th>
                 <th className="py-2.5 pr-4">Status</th>
                 <th className="py-2.5 text-right">Action</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody className="divide-y divide-brand-navy-10">
               {filteredUsers.map((item) => {
                 const isSelf = item.id === currentUserId;
                 const isPrimaryAdmin =
@@ -236,19 +236,19 @@ export function AdminAccessPanel({ currentUserId }: AdminAccessPanelProps) {
                 return (
                   <tr key={item.id}>
                     <td className="py-3 pr-4">
-                      <div className="font-medium text-slate-900">
+                      <div className="font-medium text-brand-navy">
                         {item.name}
                       </div>
-                      <div className="font-mono text-xs text-slate-600">
+                      <div className="font-mono text-xs text-brand-slate">
                         {item.email}
                       </div>
                     </td>
                     <td className="py-3 pr-4">
-                      <div className="font-medium text-slate-800">
+                      <div className="font-medium text-brand-navy">
                         {DESIGNATION_LABELS[item.designation] ??
                           item.designation}
                       </div>
-                      <div className="text-xs text-slate-500">
+                      <div className="text-xs text-brand-slate">
                         {item.role} · {item.department}
                         {item.passingYear ? ` · Batch ${item.passingYear}` : ""}
                       </div>
@@ -257,8 +257,8 @@ export function AdminAccessPanel({ currentUserId }: AdminAccessPanelProps) {
                       <span
                         className={
                           item.active
-                            ? "inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-800"
-                            : "inline-flex items-center rounded-full border border-red-200 bg-red-50 px-2 py-0.5 text-xs font-medium text-red-800"
+                            ? "inline-flex items-center rounded-full border border-brand-mint bg-brand-mint-30 px-2.5 py-0.5 text-xs font-medium text-brand-navy"
+                            : "inline-flex items-center rounded-full border border-brand-maroon/40 bg-brand-maroon-15 px-2.5 py-0.5 text-xs font-medium text-brand-navy"
                         }
                       >
                         {item.active ? "Granted" : "Revoked"}
@@ -266,7 +266,7 @@ export function AdminAccessPanel({ currentUserId }: AdminAccessPanelProps) {
                     </td>
                     <td className="py-3 text-right">
                       {locked ? (
-                        <span className="text-xs text-slate-400">
+                        <span className="text-xs text-brand-slate">
                           Protected admin
                         </span>
                       ) : (
@@ -276,8 +276,8 @@ export function AdminAccessPanel({ currentUserId }: AdminAccessPanelProps) {
                           onClick={() => void handleToggleAccess(item)}
                           className={
                             item.active
-                              ? "rounded-md border border-red-300 bg-white px-2.5 py-1 text-xs font-medium text-red-700 hover:bg-red-50 disabled:opacity-50"
-                              : "rounded-md bg-slate-900 px-2.5 py-1 text-xs font-medium text-white hover:bg-slate-800 disabled:opacity-50"
+                              ? "rounded-md border border-brand-maroon bg-brand-white px-2.5 py-1 text-xs font-medium text-brand-maroon hover:bg-brand-maroon-15 disabled:opacity-50"
+                              : "rounded-md bg-brand-deep-teal px-2.5 py-1 text-xs font-medium text-brand-white hover:bg-brand-navy disabled:opacity-50"
                           }
                         >
                           {busy

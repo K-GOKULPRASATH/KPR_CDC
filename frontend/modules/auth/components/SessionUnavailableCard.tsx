@@ -12,7 +12,7 @@ export interface SessionUnavailableCardProps {
 }
 
 /**
- * Accessible, brand-neutral alert card displayed when session hydration fails
+ * Accessible, KPRIET-branded alert card displayed when session hydration fails
  * due to a transient upstream or network error (e.g. 502/503), offering both
  * retry and sign-out recovery actions.
  */
@@ -61,15 +61,15 @@ export function SessionUnavailableCard({
       role="alert"
       aria-live="assertive"
       aria-labelledby={headingId}
-      className={`rounded-xl border border-slate-200 bg-white p-6 shadow-xs ${className}`.trim()}
+      className={`rounded-xl border border-brand-navy-20 border-t-4 border-t-brand-maroon bg-brand-white p-6 shadow-xs ${className}`.trim()}
     >
       <HeadingTag
         id={headingId}
-        className="text-lg font-semibold text-slate-900"
+        className="font-display text-lg font-bold tracking-[-0.01em] text-brand-navy"
       >
         Service temporarily unavailable
       </HeadingTag>
-      <p className="mt-2 text-sm leading-relaxed text-slate-600">{message}</p>
+      <p className="mt-2 text-sm leading-relaxed text-brand-slate">{message}</p>
 
       <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
         <button
@@ -77,7 +77,7 @@ export function SessionUnavailableCard({
           onClick={handleRetry}
           disabled={isBusy}
           aria-busy={isRetrying}
-          className="inline-flex items-center justify-center gap-2 rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white shadow-xs transition-colors hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+          className="inline-flex items-center justify-center gap-2 rounded-md bg-brand-navy px-4 py-2 text-sm font-medium text-brand-white shadow-xs transition-colors hover:bg-brand-navy-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-deep-teal focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
         >
           {isRetrying ? (
             <>
@@ -94,7 +94,7 @@ export function SessionUnavailableCard({
           onClick={handleLogout}
           disabled={isBusy}
           aria-busy={isLoggingOut}
-          className="inline-flex items-center justify-center gap-2 rounded-md border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-xs transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+          className="inline-flex items-center justify-center gap-2 rounded-md border border-brand-navy-20 bg-brand-white px-4 py-2 text-sm font-medium text-brand-navy shadow-xs transition-colors hover:bg-brand-mist focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-deep-teal focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
         >
           {isLoggingOut ? (
             <>

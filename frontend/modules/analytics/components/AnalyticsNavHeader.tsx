@@ -24,29 +24,29 @@ export function AnalyticsNavHeader({
   const isStaffOrAdmin = role === "STAFF" || role === "ADMIN";
 
   return (
-    <header className="space-y-4 border-b border-slate-200 pb-5">
+    <header className="space-y-4 border-b border-brand-navy-20 pb-5">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-            Sprint 4 • Placement Readiness &amp; Analytics
+          <p className="text-[11px] font-bold uppercase tracking-[0.15em] text-brand-deep-teal">
+            KPRIET Coimbatore • Placement Readiness &amp; Analytics
           </p>
-          <h1 className="mt-1 text-2xl font-semibold text-slate-900">
+          <h1 className="mt-1 font-display text-2xl font-bold tracking-[-0.02em] text-brand-navy">
             {title}
           </h1>
-          <p className="mt-1 text-sm text-slate-600">{subtitle}</p>
+          <p className="mt-1 text-sm text-brand-slate">{subtitle}</p>
         </div>
 
         <div className="print:hidden flex flex-wrap items-center gap-2.5">
           <button
             type="button"
             onClick={() => window.print()}
-            className="rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
+            className="rounded-md border border-brand-navy-20 bg-brand-white px-3 py-2 text-xs font-medium text-brand-navy hover:bg-brand-mist focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-deep-teal"
           >
             Print / Save PDF
           </button>
           <Link
             href="/dashboard"
-            className="rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
+            className="rounded-md border border-brand-navy-20 bg-brand-white px-3 py-2 text-xs font-medium text-brand-navy hover:bg-brand-mist focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-deep-teal"
           >
             Back to Dashboard
           </Link>
@@ -66,8 +66,8 @@ export function AnalyticsNavHeader({
                 href={item.href}
                 className={`rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
                   active
-                    ? "bg-slate-900 text-white"
-                    : "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                    ? "bg-brand-navy text-brand-white"
+                    : "border border-brand-navy-20 bg-brand-white text-brand-navy hover:bg-brand-mist"
                 }`}
               >
                 {item.label}

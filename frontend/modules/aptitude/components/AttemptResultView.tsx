@@ -16,19 +16,19 @@ export function AttemptResultView({ result }: AttemptResultViewProps) {
         : "Submitted";
 
   return (
-    <div className="mx-auto max-w-2xl rounded-xl border border-slate-200 bg-white p-6 shadow-xs">
-      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 pb-4">
+    <div className="mx-auto max-w-2xl rounded-xl border border-brand-navy-20 border-t-4 border-t-brand-navy bg-brand-white p-6 shadow-xs">
+      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-brand-navy-10 pb-4">
         <div>
-          <h1 className="text-lg font-semibold text-slate-900">
+          <h1 className="font-display text-xl font-bold tracking-[-0.01em] text-brand-navy">
             {result.testTitle}
           </h1>
-          <p className="mt-1 text-xs text-slate-500">Status: {statusLabel}</p>
+          <p className="mt-1 text-xs text-brand-slate">Status: {statusLabel}</p>
         </div>
         <span
           className={
             result.passed
-              ? "rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800"
-              : "rounded-full border border-red-200 bg-red-50 px-3 py-1 text-xs font-semibold text-red-800"
+              ? "rounded-full border border-brand-mint bg-brand-mint-30 px-3 py-1 text-xs font-semibold text-brand-navy"
+              : "rounded-full border border-brand-maroon/40 bg-brand-maroon-15 px-3 py-1 text-xs font-semibold text-brand-navy"
           }
         >
           {result.passed ? "PASSED" : "NOT PASSED"}
@@ -36,54 +36,54 @@ export function AttemptResultView({ result }: AttemptResultViewProps) {
       </div>
 
       <dl className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-3">
-        <div className="rounded-lg border border-slate-100 bg-slate-50 p-3">
-          <dt className="text-xs text-slate-500">Score</dt>
-          <dd className="mt-1 text-base font-semibold text-slate-900">
+        <div className="rounded-lg border border-brand-navy-10 bg-brand-mist p-3">
+          <dt className="text-xs text-brand-slate">Score</dt>
+          <dd className="mt-1 text-base font-semibold text-brand-navy">
             {result.rawScore} / {result.maxScore}
           </dd>
         </div>
-        <div className="rounded-lg border border-slate-100 bg-slate-50 p-3">
-          <dt className="text-xs text-slate-500">Percentage</dt>
-          <dd className="mt-1 text-base font-semibold text-slate-900">
+        <div className="rounded-lg border border-brand-navy-10 bg-brand-mist p-3">
+          <dt className="text-xs text-brand-slate">Percentage</dt>
+          <dd className="mt-1 text-base font-semibold text-brand-navy">
             {result.percentage}%
           </dd>
         </div>
-        <div className="rounded-lg border border-slate-100 bg-slate-50 p-3">
-          <dt className="text-xs text-slate-500">Strikes</dt>
-          <dd className="mt-1 text-base font-semibold text-slate-900">
+        <div className="rounded-lg border border-brand-navy-10 bg-brand-mist p-3">
+          <dt className="text-xs text-brand-slate">Strikes</dt>
+          <dd className="mt-1 text-base font-semibold text-brand-navy">
             {result.strikeCount} / {result.maxStrikes}
           </dd>
         </div>
-        <div className="rounded-lg border border-slate-100 bg-slate-50 p-3">
-          <dt className="text-xs text-slate-500">Correct</dt>
-          <dd className="mt-1 text-sm font-semibold text-emerald-700">
+        <div className="rounded-lg border border-brand-navy-10 bg-brand-mist p-3">
+          <dt className="text-xs text-brand-slate">Correct</dt>
+          <dd className="mt-1 text-sm font-semibold text-brand-deep-teal">
             {result.correctCount}
           </dd>
         </div>
-        <div className="rounded-lg border border-slate-100 bg-slate-50 p-3">
-          <dt className="text-xs text-slate-500">Wrong</dt>
-          <dd className="mt-1 text-sm font-semibold text-red-700">
+        <div className="rounded-lg border border-brand-navy-10 bg-brand-mist p-3">
+          <dt className="text-xs text-brand-slate">Wrong</dt>
+          <dd className="mt-1 text-sm font-semibold text-brand-maroon">
             {result.wrongCount}
           </dd>
         </div>
-        <div className="rounded-lg border border-slate-100 bg-slate-50 p-3">
-          <dt className="text-xs text-slate-500">Unanswered</dt>
-          <dd className="mt-1 text-sm font-semibold text-slate-700">
+        <div className="rounded-lg border border-brand-navy-10 bg-brand-mist p-3">
+          <dt className="text-xs text-brand-slate">Unanswered</dt>
+          <dd className="mt-1 text-sm font-semibold text-brand-slate">
             {result.unansweredCount}
           </dd>
         </div>
       </dl>
 
-      <div className="mt-6 flex items-center justify-between border-t border-slate-100 pt-4">
+      <div className="mt-6 flex items-center justify-between border-t border-brand-navy-10 pt-4">
         <Link
           href="/aptitude"
-          className="rounded-md bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800"
+          className="rounded-md bg-brand-navy px-4 py-2 text-sm font-medium text-brand-white hover:bg-brand-navy-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-deep-teal"
         >
           Back to Assessments
         </Link>
         <Link
           href="/dashboard"
-          className="text-sm font-medium text-slate-600 hover:text-slate-900"
+          className="text-sm font-medium text-brand-deep-teal hover:underline"
         >
           Return to Dashboard
         </Link>

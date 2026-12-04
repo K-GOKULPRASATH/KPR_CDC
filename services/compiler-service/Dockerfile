@@ -31,7 +31,7 @@ USER aisdop
 
 EXPOSE 8083
 
-ENV JAVA_TOOL_OPTIONS="-XX:+UseContainerSupport -XX:MaxRAMPercentage=35.0 -XX:+ExitOnOutOfMemoryError"
+ENV JAVA_TOOL_OPTIONS="-XX:+UseContainerSupport -XX:InitialRAMPercentage=20.0 -XX:MaxRAMPercentage=35.0 -XX:MaxMetaspaceSize=96m -XX:+UseSerialGC -XX:+ExitOnOutOfMemoryError"
 ENV SANDBOX_ROOT="/tmp/kpr-compiler-workspaces"
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=45s --retries=3 \

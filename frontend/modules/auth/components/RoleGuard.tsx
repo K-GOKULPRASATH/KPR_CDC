@@ -47,7 +47,7 @@ export function RoleGuard({
       <div
         role="status"
         aria-live="polite"
-        className="flex items-center justify-center gap-2.5 rounded-lg border border-slate-200 bg-white p-6 text-sm text-slate-600"
+        className="flex items-center justify-center gap-2.5 rounded-lg border border-brand-navy-20 bg-brand-white p-6 text-sm text-brand-slate"
       >
         <SpinnerIcon />
         <span>Verifying session permissions...</span>
@@ -72,7 +72,7 @@ export function RoleGuard({
       <div
         role="status"
         aria-live="polite"
-        className="rounded-lg border border-slate-200 bg-white p-6 text-sm text-slate-600"
+        className="rounded-lg border border-brand-navy-20 bg-brand-white p-6 text-sm text-brand-slate"
       >
         Redirecting to sign in...
       </div>
@@ -88,19 +88,19 @@ export function RoleGuard({
       <section
         role="alert"
         aria-labelledby="role-guard-unauthorized-title"
-        className="rounded-lg border border-slate-200 bg-white p-6 shadow-xs"
+        className="rounded-lg border border-brand-maroon/40 bg-brand-white p-6 shadow-xs"
       >
         <h2
           id="role-guard-unauthorized-title"
-          className="text-base font-semibold text-slate-900"
+          className="font-display text-base font-bold text-brand-navy"
         >
           Access restricted
         </h2>
-        <p className="mt-1.5 text-sm text-slate-600">
+        <p className="mt-1.5 text-sm text-brand-slate">
           Your current role (
-          <span className="font-medium text-slate-900">{user.role}</span>) does
+          <span className="font-medium text-brand-navy">{user.role}</span>) does
           not have permission to view this section. Required:{" "}
-          <span className="font-medium text-slate-900">
+          <span className="font-medium text-brand-navy">
             {allowedRoles.join(", ")}
           </span>
           .
@@ -108,7 +108,7 @@ export function RoleGuard({
         <div className="mt-4">
           <Link
             href="/dashboard"
-            className="inline-flex items-center rounded-md border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500"
+            className="inline-flex items-center rounded-md border border-brand-navy-20 bg-brand-white px-3.5 py-2 text-sm font-medium text-brand-navy hover:bg-brand-mist focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-deep-teal"
           >
             Return to dashboard
           </Link>

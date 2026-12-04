@@ -77,7 +77,7 @@ export function LoginForm() {
           New to KPR-PIP?{" "}
           <Link
             href={registerHref}
-            className="font-medium text-slate-900 underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500 rounded"
+            className="font-medium text-brand-deep-teal underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-deep-teal rounded"
           >
             Create an account
           </Link>
@@ -90,7 +90,7 @@ export function LoginForm() {
         <div>
           <label
             htmlFor="login-portal-role"
-            className="block text-sm font-medium text-slate-800"
+            className="block text-sm font-medium text-brand-navy"
           >
             Login as
           </label>
@@ -109,7 +109,7 @@ export function LoginForm() {
               ))}
             </select>
           </div>
-          <p className="mt-1 text-xs text-slate-500">
+          <p className="mt-1 text-xs text-brand-slate">
             {selectedPortal.scopeNote}
           </p>
         </div>
@@ -117,7 +117,7 @@ export function LoginForm() {
         <div>
           <label
             htmlFor="login-email"
-            className="block text-sm font-medium text-slate-800"
+            className="block text-sm font-medium text-brand-navy"
           >
             Institutional email
           </label>
@@ -145,18 +145,18 @@ export function LoginForm() {
             <p
               id="login-email-detected"
               aria-live="polite"
-              className="mt-1.5 text-xs text-slate-600"
+              className="mt-1.5 text-xs text-brand-slate"
             >
               {detectedIdentity.valid ? (
                 <>
                   Identified pattern:{" "}
-                  <span className="font-medium text-slate-900">
+                  <span className="font-medium text-brand-navy">
                     {detectedIdentity.label}
                   </span>{" "}
                   ({detectedIdentity.role})
                 </>
               ) : (
-                <span className="text-amber-800">{detectedIdentity.reason}</span>
+                <span className="font-medium text-brand-maroon">{detectedIdentity.reason}</span>
               )}
             </p>
           )}
@@ -165,7 +165,7 @@ export function LoginForm() {
         <div>
           <label
             htmlFor="login-password"
-            className="block text-sm font-medium text-slate-800"
+            className="block text-sm font-medium text-brand-navy"
           >
             Password
           </label>
@@ -191,7 +191,7 @@ export function LoginForm() {
           type="submit"
           disabled={isSubmitting}
           aria-busy={isSubmitting}
-          className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-slate-900 px-4 py-2.5 text-sm font-medium text-white shadow-xs transition-colors hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+          className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-brand-navy px-4 py-2.5 text-sm font-medium text-brand-white shadow-xs transition-colors hover:bg-brand-navy-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-deep-teal focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
         >
           {isSubmitting ? (
             <>

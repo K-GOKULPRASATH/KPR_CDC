@@ -319,3 +319,67 @@ curl -fsS "$ANALYTICS_URL/actuator/health"
 # Unauthenticated overview call must return HTTP 401 RFC 7807 ProblemDetail:
 curl -s -o /dev/null -w "%{http_code}\n" "$ANALYTICS_URL/api/v1/analytics/overview"
 ```
+
+---
+
+## 10. Sprint 5 — KPRIET Brand UI, Rate Limiting, Load Testing & Container Hardening
+
+### 10.1 Brand Deployment & Frontend Container Option (`frontend/Dockerfile`)
+- **Primary Hosting (Vercel):** Root directory `frontend/`, with `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_APTITUDE_API_URL`, `NEXT_PUBLIC_COMPILER_API_URL`, `NEXT_PUBLIC_ANALYTICS_API_URL`, and `BACKEND_API_URL` configured over HTTPS. Confirm KPRIET brand metadata (`KPRIET Coimbatore` tab title, `/brand/kpriet-favicon.svg` + `app/icon.svg`, `Barlow` / `Barlow Semi Condensed` / `Geist Mono` fonts) renders cleanly on `/` and `/login`.
+- **Optional Container Deployment (`frontend/Dockerfile`):**
+  - Multi-stage `node:20-alpine` image (`deps` -> `builder` -> `runner`) running as non-root `nextjs:nodejs` on `${PORT:-3000}` (`0.0.0.0`).
+  - Pass `NEXT_PUBLIC_*` build arguments at image build time:
+    ```bash
+    docker build -f frontend/Dockerfile \
+      --build-arg NEXT_PUBLIC_API_URL=https://kpr-pip-backend.onrender.com \
+      --build-arg NEXT_PUBLIC_APTITUDE_API_URL=https://kpr-pip-aptitude-service.onrender.com \
+      --build-arg NEXT_PUBLIC_COMPILER_API_URL=https://kpr-pip-compiler-service.onrender.com \
+      --build-arg NEXT_PUBLIC_ANALYTICS_API_URL=https://kpr-pip-analytics-service.onrender.com \
+      --build-arg BACKEND_API_URL=https://kpr-pip-backend.onrender.com \
+      -t kpr-pip-frontend:latest frontend/
+    ```
+  - Container `HEALTHCHECK` uses built-in Node `fetch` against `http://127.0.0.1:${PORT:-3000}/` (no `curl` needed on Alpine).
+
+### 10.2 Rate-Limiting Environment Matrix (`RATE_LIMIT_*`)
+All four Spring Boot services enforce in-house thread-safe token-bucket rate limiting (`ADR-021`) bounded to `10,000` buckets (`300s` TTL) for Render 512 MB safety:
+
+| Variable | `backend` (`:8081`) | `aptitude-service` (`:8082`) | `compiler-service` (`:8083`) | `analytics-service` (`:8084`) | Notes |
+| :--- | :---: | :---: | :---: | :---: | :--- |
+| `RATE_LIMIT_ENABLED` | `true` | `true` | `true` | `true` | Master toggle (`false` in `@ActiveProfiles("test")`) |
+| `RATE_LIMIT_TRUST_FORWARDED_HEADERS` | `false` | `false` | `false` | `false` | Keep `false` by default; set `true` ONLY behind a single trusted reverse proxy |
+| `RATE_LIMIT_MAX_BUCKETS` | `10000` | `10000` | `10000` | `10000` | Bounded `ConcurrentHashMap` ceiling |
+| `RATE_LIMIT_BUCKET_TTL_SECONDS` | `300` | `300` | `300` | `300` | Idle bucket eviction TTL |
+| `RATE_LIMIT_STANDARD_CAPACITY` | `120` | `120` | `120` | `120` | Standard route capacity |
+| `RATE_LIMIT_STANDARD_REFILL_SECONDS` | `60` | `60` | `60` | `60` | Standard refill period |
+| `RATE_LIMIT_STRICT_CAPACITY` | `20` | `30` | `15` | `10` | Strict tier cap per route policy |
+| `RATE_LIMIT_STRICT_REFILL_SECONDS` | `60` | `60` | `60` | `60` | Strict refill period |
+
+> **Security Note (`RATE_LIMIT_TRUST_FORWARDED_HEADERS`):** Leave `false` unless requests always traverse a single trusted proxy (such as Render's edge router) that appends the real client IP on the rightmost `X-Forwarded-For` token; otherwise unauthenticated callers can spoof `X-Forwarded-For` headers.
+
+### 10.3 Hardened JVM & Docker Structural Checklist
+Before pushing or triggering `.github/workflows/sprint-5-ci.yml`, verify:
+1. `backend/Dockerfile`, `services/aptitude-service/Dockerfile`, and `services/analytics-service/Dockerfile` use `JAVA_TOOL_OPTIONS="-XX:+UseContainerSupport -XX:InitialRAMPercentage=20.0 -XX:MaxRAMPercentage=50.0 -XX:MaxMetaspaceSize=96m -XX:+UseSerialGC -XX:+ExitOnOutOfMemoryError"`.
+2. `services/compiler-service/Dockerfile` keeps `-XX:MaxRAMPercentage=35.0` alongside `-XX:InitialRAMPercentage=20.0 -XX:MaxMetaspaceSize=96m -XX:+UseSerialGC -XX:+ExitOnOutOfMemoryError` so ~250+ MB stays reserved for sandbox child processes.
+3. All 4 backend `.dockerignore` files exclude `target/`, `.mvn/wrapper/maven-wrapper.jar`, `.env` / `.env.*` (`!.env.example`), `*.pem`, `*.key`, `*.log`, and `*.md`.
+4. `frontend/.dockerignore` excludes `node_modules/`, `.next/`, `.env` / `.env.*` (`!.env.example`), `*.log`, and `tsconfig.tsbuildinfo`.
+5. `render.yaml` parses cleanly as valid YAML with zero duplicate mapping keys and zero duplicate `envVars[].key` entries per service.
+
+### 10.4 Reproducible Load Testing (`tools/load-test/LoadTestRunner.java`)
+Run the standalone Java 21 CLI from the repository root (`E:\Projects\KPR-PIP`) against booted local services (`:8081`–`:8084`) or staging targets:
+```bash
+# Health baseline (bypass tier)
+java tools/load-test/LoadTestRunner.java \
+  --url http://localhost:8081/actuator/health \
+  --method GET --requests 200 --concurrency 20 --warmup 10 \
+  --max-p95-ms 500 --max-5xx 0
+
+# Strict rate-limit burst verification (expects HTTP 429 rejections and 0 5xx)
+java tools/load-test/LoadTestRunner.java \
+  --url http://localhost:8081/api/v1/auth/login \
+  --method POST --requests 60 --concurrency 15 --warmup 0 \
+  --header "Content-Type: application/json" \
+  --body '{"email":"load@kpr.edu","password":"wrong"}' \
+  --min-429 38 --max-5xx 0 \
+  --out docs/load-test-report.md
+```
+In CI (`.github/workflows/sprint-5-ci.yml`), `load-test-verify` compiles `tools/load-test/LoadTestRunner.java` into `/tmp/load-test-classes` and executes `./mvnw -B -Dtest=*Load* test` across all four backend modules.

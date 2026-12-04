@@ -1,8 +1,28 @@
+# Build artifacts
 target/
 .mvn/wrapper/maven-wrapper.jar
-*.log
+
+# Version control
+.git/
+.gitignore
+.gitattributes
+
+# Local environment & secret files (never bake secrets into Docker images)
 .env
 .env.*
 !.env.example
-.git
-.gitignore
+*.pem
+*.key
+*.log
+
+# Documentation
+HELP.md
+*.md
+
+# Local container / IDE files
+docker-compose.yml
+Dockerfile
+.dockerignore
+.idea/
+*.iml
+.DS_Store

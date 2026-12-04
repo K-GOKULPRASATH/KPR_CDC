@@ -3,17 +3,17 @@ import type { Metadata } from "next";
 import { LoginForm } from "@/modules/auth/components/LoginForm";
 
 export const metadata: Metadata = {
-  title: "Sign In | KPR-PIP",
-  description: "Sign in to your KPR-PIP placement and interview preparation workspace.",
+  title: "Sign In",
+  description: "Sign in to your KPRIET placement and interview preparation workspace.",
 };
 
 function AuthLoadingFallback({ label }: { label: string }) {
   return (
-    <div className="min-h-screen flex items-center justify-center bg-slate-50 px-4">
+    <div className="min-h-screen flex items-center justify-center bg-brand-mist px-4">
       <div
         role="status"
         aria-live="polite"
-        className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-600 shadow-xs"
+        className="w-full max-w-md rounded-xl border border-brand-navy-20 bg-brand-white p-8 text-center text-sm text-brand-slate shadow-xs"
       >
         {label}
       </div>

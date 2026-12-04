@@ -1,14 +1,15 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import Link from "next/link";
+import { BrandFooter } from "@/components/brand/BrandFooter";
+import { BrandHeader } from "@/components/brand/BrandHeader";
 
 export function getControlClassName(hasError: boolean): string {
   const base =
-    "block w-full rounded-md border bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 shadow-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500";
+    "block w-full rounded-md border bg-brand-white px-3 py-2 text-sm text-brand-navy placeholder:text-brand-slate shadow-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:bg-brand-mist disabled:text-brand-slate";
   return hasError
-    ? `${base} border-red-400 focus-visible:ring-red-500`
-    : `${base} border-slate-300 focus-visible:border-slate-500 focus-visible:ring-slate-500`;
+    ? `${base} border-brand-maroon focus-visible:ring-brand-maroon`
+    : `${base} border-brand-navy-20 focus-visible:border-brand-deep-teal focus-visible:ring-brand-deep-teal`;
 }
 
 export function FormAlert({ message }: { message: string | null }) {
@@ -20,7 +21,7 @@ export function FormAlert({ message }: { message: string | null }) {
     <div
       role="alert"
       aria-live="assertive"
-      className="rounded-md border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-800"
+      className="rounded-md border border-brand-maroon/40 bg-brand-maroon-15 px-3.5 py-2.5 text-sm font-medium text-brand-navy"
     >
       {message}
     </div>
@@ -33,7 +34,7 @@ export function FieldError({ id, message }: { id: string; message?: string }) {
   }
 
   return (
-    <p id={id} role="alert" className="mt-1.5 text-xs font-medium text-red-700">
+    <p id={id} role="alert" className="mt-1.5 text-xs font-medium text-brand-maroon">
       {message}
     </p>
   );
@@ -117,7 +118,7 @@ export function PasswordInput({
         aria-pressed={visible}
         aria-label={visible ? "Hide password" : "Show password"}
         onClick={() => setVisible((prev) => !prev)}
-        className="absolute inset-y-0 right-1.5 my-1 rounded px-2 text-xs font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500 disabled:opacity-50"
+        className="absolute inset-y-0 right-1.5 my-1 rounded px-2 text-xs font-medium text-brand-slate hover:bg-brand-mist hover:text-brand-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-deep-teal disabled:opacity-50"
       >
         {visible ? "Hide" : "Show"}
       </button>
@@ -139,27 +140,30 @@ export function AuthCardShell({
   footer,
 }: AuthCardShellProps) {
   return (
-    <div className="min-h-screen flex flex-col justify-center bg-slate-50 px-4 py-12 sm:px-6">
-      <div className="mx-auto w-full max-w-md space-y-6">
-        <div className="text-center">
-          <Link
-            href="/"
-            className="inline-block text-sm font-semibold tracking-tight text-slate-900 hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500 rounded px-1"
-          >
-            KPR-PIP
-          </Link>
-          <h1 className="mt-3 text-2xl font-semibold tracking-tight text-slate-900">
-            {title}
-          </h1>
-          <p className="mt-1.5 text-sm text-slate-600">{subtitle}</p>
-        </div>
+    <div className="min-h-screen flex flex-col bg-brand-mist text-brand-navy">
+      <BrandHeader subtitle="Institutional Access" maxWidthClass="max-w-5xl" />
 
-        <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs sm:p-8">
-          {children}
-        </div>
+      <main className="flex flex-1 flex-col justify-center px-4 py-10 sm:px-6">
+        <div className="mx-auto w-full max-w-md space-y-6">
+          <div className="text-center">
+            <p className="text-[11px] font-bold uppercase tracking-[0.15em] text-brand-deep-teal">
+              KPRIET Coimbatore
+            </p>
+            <h1 className="mt-2 font-display text-2xl font-bold tracking-[-0.02em] text-brand-navy">
+              {title}
+            </h1>
+            <p className="mt-1.5 text-sm leading-relaxed text-brand-slate">{subtitle}</p>
+          </div>
 
-        <div className="text-center text-sm text-slate-600">{footer}</div>
-      </div>
+          <div className="rounded-xl border border-brand-navy-20 border-t-4 border-t-brand-navy bg-brand-white p-6 shadow-xs sm:p-8">
+            {children}
+          </div>
+
+          <div className="text-center text-sm text-brand-slate">{footer}</div>
+        </div>
+      </main>
+
+      <BrandFooter maxWidthClass="max-w-5xl" />
     </div>
   );
 }

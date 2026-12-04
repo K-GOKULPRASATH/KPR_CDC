@@ -48,13 +48,13 @@ export function CodeEditor({
   };
 
   return (
-    <div className="flex flex-col rounded-lg border border-slate-300 bg-white">
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-700">
+    <div className="flex flex-col rounded-lg border border-brand-navy-20 bg-brand-white">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-brand-navy-20 bg-brand-mist px-3 py-2 text-xs text-brand-navy">
         <div className="flex items-center gap-2">
-          <label htmlFor={id} className="font-semibold text-slate-900">
+          <label htmlFor={id} className="font-semibold text-brand-navy">
             Source Editor ({languageLabel})
           </label>
-          <span className="text-slate-500">
+          <span className="text-brand-slate">
             {captureTab
               ? "Tab inserts 4 spaces (press Esc to release focus)"
               : "Tab moves focus normally"}
@@ -65,7 +65,7 @@ export function CodeEditor({
             type="button"
             onClick={() => setCaptureTab((prev) => !prev)}
             aria-pressed={captureTab}
-            className="rounded border border-slate-300 bg-white px-2 py-1 font-medium text-slate-700 hover:bg-slate-100 focus:outline-none focus:ring-2 focus:ring-slate-500"
+            className="rounded border border-brand-navy-20 bg-brand-white px-2 py-1 font-medium text-brand-navy hover:bg-brand-mist focus:outline-none focus:ring-2 focus:ring-brand-deep-teal"
           >
             {captureTab ? "Tab: Indent" : "Tab: Navigate"}
           </button>
@@ -74,7 +74,7 @@ export function CodeEditor({
               type="button"
               onClick={onReset}
               disabled={disabled}
-              className="rounded border border-slate-300 bg-white px-2 py-1 font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-slate-500"
+              className="rounded border border-brand-navy-20 bg-brand-white px-2 py-1 font-medium text-brand-navy hover:bg-brand-mist disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-brand-deep-teal"
             >
               Reset Starter
             </button>
@@ -94,7 +94,7 @@ export function CodeEditor({
         autoCorrect="off"
         rows={18}
         aria-label={`Code editor for ${languageLabel}`}
-        className="w-full resize-y rounded-b-lg bg-slate-950 p-4 font-mono text-sm leading-6 text-slate-100 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-slate-500 disabled:opacity-60"
+        className="w-full resize-y rounded-b-lg bg-brand-navy p-4 font-mono text-sm leading-6 text-brand-white placeholder:text-brand-navy-40 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-brand-deep-teal disabled:opacity-60"
       />
     </div>
   );

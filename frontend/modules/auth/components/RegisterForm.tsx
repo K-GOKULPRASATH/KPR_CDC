@@ -72,7 +72,7 @@ export function RegisterForm() {
           Already have an account?{" "}
           <Link
             href={loginHref}
-            className="font-medium text-slate-900 underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500 rounded"
+            className="font-medium text-brand-deep-teal underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-deep-teal rounded"
           >
             Sign in
           </Link>
@@ -85,7 +85,7 @@ export function RegisterForm() {
         <div>
           <label
             htmlFor="register-name"
-            className="block text-sm font-medium text-slate-800"
+            className="block text-sm font-medium text-brand-navy"
           >
             Full name
           </label>
@@ -115,7 +115,7 @@ export function RegisterForm() {
         <div>
           <label
             htmlFor="register-email"
-            className="block text-sm font-medium text-slate-800"
+            className="block text-sm font-medium text-brand-navy"
           >
             Institutional email
           </label>
@@ -145,40 +145,40 @@ export function RegisterForm() {
           <div
             id="register-email-pattern-guide"
             aria-live="polite"
-            className="mt-2 rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600"
+            className="mt-2 rounded-md border border-brand-navy-20 bg-brand-mist px-3 py-2 text-xs text-brand-slate"
           >
             {!values.email.trim() ? (
               <div className="space-y-1">
-                <p className="font-medium text-slate-700">
+                <p className="font-medium text-brand-navy">
                   Accepted KPRIET email patterns:
                 </p>
                 <ul className="list-disc space-y-0.5 pl-4">
                   <li>
-                    <span className="font-mono">23cb001@kpriet.ac.in</span> — Regular Student (Dept + Passing Year)
+                    <span className="font-mono text-brand-navy">23cb001@kpriet.ac.in</span> — Regular Student (Dept + Passing Year)
                   </li>
                   <li>
-                    <span className="font-mono">24cbl03@kpriet.ac.in</span> — Lateral Student (Dept + Passing Year)
+                    <span className="font-mono text-brand-navy">24cbl03@kpriet.ac.in</span> — Lateral Student (Dept + Passing Year)
                   </li>
                   <li>
-                    <span className="font-mono">gokulprasath.k@kpriet.ac.in</span> — Staff / Placement
+                    <span className="font-mono text-brand-navy">gokulprasath.k@kpriet.ac.in</span> — Staff / Placement
                   </li>
                   <li>
-                    <span className="font-mono">aids@kpriet.ac.in</span> — Dept Office (e.g., cse / aids / placement)
+                    <span className="font-mono text-brand-navy">aids@kpriet.ac.in</span> — Dept Office (e.g., cse / aids / placement)
                   </li>
                 </ul>
               </div>
             ) : resolvedEmail.valid ? (
               <div className="space-y-0.5">
-                <p className="font-medium text-slate-900">
+                <p className="font-medium text-brand-navy">
                   Detected: {resolvedEmail.label}{" "}
-                  <span className="ml-1 inline-flex items-center rounded bg-slate-200 px-1.5 py-0.5 text-[11px] font-semibold text-slate-800">
+                  <span className="ml-1 inline-flex items-center rounded bg-brand-deep-teal-15 px-1.5 py-0.5 text-[11px] font-semibold text-brand-navy">
                     {resolvedEmail.role}
                   </span>
                 </p>
-                <p className="text-slate-600">{resolvedEmail.scopeSummary}</p>
+                <p className="text-brand-slate">{resolvedEmail.scopeSummary}</p>
               </div>
             ) : (
-              <p className="text-amber-800">{resolvedEmail.reason}</p>
+              <p className="font-medium text-brand-maroon">{resolvedEmail.reason}</p>
             )}
           </div>
         </div>
@@ -186,19 +186,19 @@ export function RegisterForm() {
         {showLockedDepartment && (
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <span className="block text-sm font-medium text-slate-800">
+              <span className="block text-sm font-medium text-brand-navy">
                 Assigned department
               </span>
-              <div className="mt-1.5 rounded-md border border-slate-200 bg-slate-100 px-3 py-2 text-sm font-medium text-slate-800">
+              <div className="mt-1.5 rounded-md border border-brand-navy-20 bg-brand-mist px-3 py-2 text-sm font-medium text-brand-navy">
                 {resolvedEmail.inferredDepartment}
               </div>
             </div>
             {resolvedEmail.inferredPassingYear !== null && (
               <div>
-                <span className="block text-sm font-medium text-slate-800">
+                <span className="block text-sm font-medium text-brand-navy">
                   Passing year cohort
                 </span>
-                <div className="mt-1.5 rounded-md border border-slate-200 bg-slate-100 px-3 py-2 text-sm font-medium text-slate-800">
+                <div className="mt-1.5 rounded-md border border-brand-navy-20 bg-brand-mist px-3 py-2 text-sm font-medium text-brand-navy">
                   {resolvedEmail.inferredPassingYear}
                 </div>
               </div>
@@ -210,7 +210,7 @@ export function RegisterForm() {
           <div>
             <label
               htmlFor="register-department"
-              className="block text-sm font-medium text-slate-800"
+              className="block text-sm font-medium text-brand-navy"
             >
               Department
             </label>
@@ -252,7 +252,7 @@ export function RegisterForm() {
           <div>
             <label
               htmlFor="register-placement-designation"
-              className="block text-sm font-medium text-slate-800"
+              className="block text-sm font-medium text-brand-navy"
             >
               Placement role
             </label>
@@ -292,7 +292,7 @@ export function RegisterForm() {
         <div>
           <label
             htmlFor="register-password"
-            className="block text-sm font-medium text-slate-800"
+            className="block text-sm font-medium text-brand-navy"
           >
             Password
           </label>
@@ -311,7 +311,7 @@ export function RegisterForm() {
               onChange={(value) => setField("password", value)}
             />
           </div>
-          <p id="register-password-hint" className="mt-1 text-xs text-slate-500">
+          <p id="register-password-hint" className="mt-1 text-xs text-brand-slate">
             Use 8 to 72 characters.
           </p>
           <FieldError
@@ -320,8 +320,8 @@ export function RegisterForm() {
           />
         </div>
 
-        <p className="text-xs text-slate-500">
-          Note: <span className="font-medium text-slate-700">admin@kpriet.ac.in</span>{" "}
+        <p className="text-xs text-brand-slate">
+          Note: <span className="font-medium text-brand-navy">admin@kpriet.ac.in</span>{" "}
           is provisioned internally to grant and revoke institutional access.
         </p>
 
@@ -329,7 +329,7 @@ export function RegisterForm() {
           type="submit"
           disabled={isSubmitting}
           aria-busy={isSubmitting}
-          className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-slate-900 px-4 py-2.5 text-sm font-medium text-white shadow-xs transition-colors hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
+          className="inline-flex w-full items-center justify-center gap-2 rounded-md bg-brand-navy px-4 py-2.5 text-sm font-medium text-brand-white shadow-xs transition-colors hover:bg-brand-navy-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-deep-teal focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60"
         >
           {isSubmitting ? (
             <>

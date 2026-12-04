@@ -101,6 +101,24 @@ services:
       - key: INTERNAL_API_KEY
         sync: false
 
+      # In-house token-bucket rate limiting (enable TRUST_FORWARDED_HEADERS="true" only behind a single trusted reverse proxy)
+      - key: RATE_LIMIT_ENABLED
+        value: "true"
+      - key: RATE_LIMIT_TRUST_FORWARDED_HEADERS
+        value: "false"
+      - key: RATE_LIMIT_MAX_BUCKETS
+        value: "10000"
+      - key: RATE_LIMIT_BUCKET_TTL_SECONDS
+        value: "300"
+      - key: RATE_LIMIT_STANDARD_CAPACITY
+        value: "120"
+      - key: RATE_LIMIT_STANDARD_REFILL_SECONDS
+        value: "60"
+      - key: RATE_LIMIT_STRICT_CAPACITY
+        value: "20"
+      - key: RATE_LIMIT_STRICT_REFILL_SECONDS
+        value: "60"
+
   - type: web
     name: kpr-pip-aptitude-service
     runtime: docker
@@ -141,6 +159,24 @@ services:
       - key: INTERNAL_API_KEY
         sync: false
 
+      # In-house token-bucket rate limiting (enable TRUST_FORWARDED_HEADERS="true" only behind a single trusted reverse proxy)
+      - key: RATE_LIMIT_ENABLED
+        value: "true"
+      - key: RATE_LIMIT_TRUST_FORWARDED_HEADERS
+        value: "false"
+      - key: RATE_LIMIT_MAX_BUCKETS
+        value: "10000"
+      - key: RATE_LIMIT_BUCKET_TTL_SECONDS
+        value: "300"
+      - key: RATE_LIMIT_STANDARD_CAPACITY
+        value: "120"
+      - key: RATE_LIMIT_STANDARD_REFILL_SECONDS
+        value: "60"
+      - key: RATE_LIMIT_STRICT_CAPACITY
+        value: "30"
+      - key: RATE_LIMIT_STRICT_REFILL_SECONDS
+        value: "60"
+
   - type: web
     name: kpr-pip-compiler-service
     runtime: docker
@@ -179,8 +215,22 @@ services:
         sync: false
       - key: INTERNAL_API_KEY
         sync: false
-      - key: INTERNAL_API_KEY
-        sync: false
+      - key: RATE_LIMIT_ENABLED
+        value: "true"
+      - key: RATE_LIMIT_TRUST_FORWARDED_HEADERS
+        value: "false"
+      - key: RATE_LIMIT_MAX_BUCKETS
+        value: "10000"
+      - key: RATE_LIMIT_BUCKET_TTL_SECONDS
+        value: "300"
+      - key: RATE_LIMIT_STANDARD_CAPACITY
+        value: "120"
+      - key: RATE_LIMIT_STANDARD_REFILL_SECONDS
+        value: "60"
+      - key: RATE_LIMIT_STRICT_CAPACITY
+        value: "15"
+      - key: RATE_LIMIT_STRICT_REFILL_SECONDS
+        value: "60"
       - key: SANDBOX_ROOT
         value: /tmp/kpr-compiler-workspaces
       - key: SANDBOX_MAX_CONCURRENCY
@@ -264,3 +314,19 @@ services:
         value: false
       - key: ANALYTICS_MAX_EXPORT_ROWS
         value: 10000
+      - key: RATE_LIMIT_ENABLED
+        value: "true"
+      - key: RATE_LIMIT_TRUST_FORWARDED_HEADERS
+        value: "false"
+      - key: RATE_LIMIT_MAX_BUCKETS
+        value: "10000"
+      - key: RATE_LIMIT_BUCKET_TTL_SECONDS
+        value: "300"
+      - key: RATE_LIMIT_STANDARD_CAPACITY
+        value: "120"
+      - key: RATE_LIMIT_STANDARD_REFILL_SECONDS
+        value: "60"
+      - key: RATE_LIMIT_STRICT_CAPACITY
+        value: "10"
+      - key: RATE_LIMIT_STRICT_REFILL_SECONDS
+        value: "60"
