@@ -1,34 +1,8 @@
 # =============================================================================
 # KPR-PIP Render Blueprint (Infrastructure as Code)
-# Sprint 1 Scope: Core Auth Backend (Spring Boot 4.2 / Java 21) + PostgreSQL
+# Sprint 6 Scope: 4 Spring Boot Microservices + Neon Serverless PostgreSQL
+#                 (frontend/ is hosted separately on Vercel)
 # =============================================================================
-
-databases:
-  - name: kpr-pip-auth-db
-    databaseName: kpr_pip_auth
-    user: kpr_pip_auth_user
-    # NOTE: Render Free PostgreSQL databases expire after 90 days.
-    # Upgrade to "starter" (or "basic-256mb") before student pilot cohorts (ADR-004).
-    plan: free
-    region: singapore
-
-  - name: kpr-pip-aptitude-db
-    databaseName: kpr_pip_aptitude
-    user: kpr_pip_aptitude_user
-    plan: free
-    region: singapore
-
-  - name: kpr-pip-compiler-db
-    databaseName: kpr_pip_compiler
-    user: kpr_pip_compiler_user
-    plan: free
-    region: singapore
-
-  - name: kpr-pip-analytics-db
-    databaseName: kpr_pip_analytics
-    user: kpr_pip_analytics_user
-    plan: free
-    region: singapore
 
 services:
   - type: web
@@ -45,27 +19,26 @@ services:
     envVars:
       # Render injects PORT automatically; application.properties binds server.port=${PORT:8081}.
 
-      # IMPORTANT (JDBC URL Formatting):
-      # Do NOT wire DB_URL via `fromDatabase.property: connectionString` directly!
-      # Render's connectionString outputs `postgresql://user:pass@host:port/db` (libpq URI),
-      # which PostgreSQL JDBC rejects. Set DB_URL manually in the Render Dashboard as:
-      #   jdbc:postgresql://<internal-host>:5432/kpr_pip_auth?sslmode=require
+      # Neon Serverless PostgreSQL (Direct Endpoint — not `-pooler`, so Flyway advisory locks work cleanly):
+      #   jdbc:postgresql://<neon-direct-host>/kpr_pip_auth?sslmode=require
       - key: DB_URL
         sync: false
-
       - key: DB_USERNAME
-        fromDatabase:
-          name: kpr-pip-auth-db
-          property: user
-
+        sync: false
       - key: DB_PASSWORD
-        fromDatabase:
-          name: kpr-pip-auth-db
-          property: password
+        sync: false
 
-      # Hikari pool & schema safety (Render DB connection limits + Flyway validation)
+      # Hikari pool (Neon Serverless PostgreSQL auto-suspend & Render safe limits) + Flyway validation
       - key: DB_POOL_MAX
         value: "5"
+      - key: DB_POOL_MIN
+        value: "0"
+      - key: DB_IDLE_TIMEOUT_MS
+        value: "240000"
+      - key: DB_MAX_LIFETIME_MS
+        value: "1800000"
+      - key: DB_KEEPALIVE_MS
+        value: "300000"
       - key: JPA_DDL_AUTO
         value: "validate"
       - key: FLYWAY_ENABLED
@@ -129,20 +102,26 @@ services:
     healthCheckPath: /actuator/health
     autoDeploy: true
     envVars:
-      # Set DB_URL manually in Render Dashboard using internal host:
-      #   jdbc:postgresql://<internal-host>:5432/kpr_pip_aptitude?sslmode=require
+      # Neon Serverless PostgreSQL (Direct Endpoint — not `-pooler`, so Flyway advisory locks work cleanly):
+      #   jdbc:postgresql://<neon-direct-host>/kpr_pip_aptitude?sslmode=require
       - key: DB_URL
         sync: false
       - key: DB_USERNAME
-        fromDatabase:
-          name: kpr-pip-aptitude-db
-          property: user
+        sync: false
       - key: DB_PASSWORD
-        fromDatabase:
-          name: kpr-pip-aptitude-db
-          property: password
+        sync: false
+
+      # Hikari pool (Neon Serverless PostgreSQL auto-suspend & Render safe limits) + Flyway validation
       - key: DB_POOL_MAX
         value: "5"
+      - key: DB_POOL_MIN
+        value: "0"
+      - key: DB_IDLE_TIMEOUT_MS
+        value: "240000"
+      - key: DB_MAX_LIFETIME_MS
+        value: "1800000"
+      - key: DB_KEEPALIVE_MS
+        value: "300000"
       - key: JPA_DDL_AUTO
         value: "validate"
       - key: FLYWAY_ENABLED
@@ -189,24 +168,32 @@ services:
     envVars:
       - key: PORT
         value: 8083
+      # Neon Serverless PostgreSQL (Direct Endpoint — not `-pooler`, so Flyway advisory locks work cleanly):
+      #   jdbc:postgresql://<neon-direct-host>/kpr_pip_compiler?sslmode=require
       - key: DB_URL
         sync: false
       - key: DB_USERNAME
-        fromDatabase:
-          name: kpr-pip-compiler-db
-          property: user
+        sync: false
       - key: DB_PASSWORD
-        fromDatabase:
-          name: kpr-pip-compiler-db
-          property: password
+        sync: false
+
+      # Hikari pool (Neon Serverless PostgreSQL auto-suspend & Render safe limits) + Flyway validation
       - key: DB_POOL_MAX
-        value: 5
+        value: "5"
+      - key: DB_POOL_MIN
+        value: "0"
+      - key: DB_IDLE_TIMEOUT_MS
+        value: "240000"
+      - key: DB_MAX_LIFETIME_MS
+        value: "1800000"
+      - key: DB_KEEPALIVE_MS
+        value: "300000"
       - key: JPA_DDL_AUTO
-        value: validate
+        value: "validate"
       - key: FLYWAY_ENABLED
-        value: true
+        value: "true"
       - key: JWT_ISSUER
-        value: kpr-pip-auth
+        value: "kpr-pip-auth"
       - key: JWT_PUBLIC_KEY
         sync: false
       - key: JWKS_URI
@@ -272,24 +259,32 @@ services:
     envVars:
       - key: PORT
         value: 8084
+      # Neon Serverless PostgreSQL (Direct Endpoint — not `-pooler`, so Flyway advisory locks work cleanly):
+      #   jdbc:postgresql://<neon-direct-host>/kpr_pip_analytics?sslmode=require
       - key: DB_URL
         sync: false
       - key: DB_USERNAME
-        fromDatabase:
-          name: kpr-pip-analytics-db
-          property: user
+        sync: false
       - key: DB_PASSWORD
-        fromDatabase:
-          name: kpr-pip-analytics-db
-          property: password
+        sync: false
+
+      # Hikari pool (Neon Serverless PostgreSQL auto-suspend & Render safe limits) + Flyway validation
       - key: DB_POOL_MAX
-        value: 5
+        value: "5"
+      - key: DB_POOL_MIN
+        value: "0"
+      - key: DB_IDLE_TIMEOUT_MS
+        value: "240000"
+      - key: DB_MAX_LIFETIME_MS
+        value: "1800000"
+      - key: DB_KEEPALIVE_MS
+        value: "300000"
       - key: JPA_DDL_AUTO
-        value: validate
+        value: "validate"
       - key: FLYWAY_ENABLED
-        value: true
+        value: "true"
       - key: JWT_ISSUER
-        value: kpr-pip-auth
+        value: "kpr-pip-auth"
       - key: JWT_PUBLIC_KEY
         sync: false
       - key: JWKS_URI

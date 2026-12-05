@@ -29,8 +29,8 @@ export const metadata: Metadata = {
   description:
     "KPR Institute of Engineering and Technology — Placement & Interview Preparation Platform for aptitude assessments, coding practice, and cohort readiness.",
   icons: {
-    icon: [{ url: "/brand/kpriet-favicon.svg", type: "image/svg+xml" }],
-    shortcut: "/brand/kpriet-favicon.svg",
+    icon: [{ url: "/brand/KPRIET Logo.png", type: "image/png" }],
+    shortcut: "/brand/KPRIET Logo.png",
   },
 };
 
